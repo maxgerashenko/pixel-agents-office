@@ -475,7 +475,7 @@ function renderWhiteboardPlates(
   ctx.restore();
 }
 
-/** A mission screen's face: the board's five status counts as big seven-segment digits, each with its status name under it. */
+/** A mission screen's face: the board's six status counts as big seven-segment digits, each with its status name under it. */
 function drawMissionCounts(
   ctx: CanvasRenderingContext2D,
   left: number,

@@ -1,7 +1,7 @@
 """Draws the mission control furniture sprites, and the small whiteboard (WHITEBOARD_SMALL, 16x16):
 
-- MISSION_SCREEN (144x32, 9x2 tiles with one background row, so 9 wide and 1 deep on the floor):
-  a free-standing cabinet with a dark screen and faint orbit tracks. The five status counts are drawn live by the renderer (engine/missionScreen.ts).
+- MISSION_SCREEN (176x32, 11x2 tiles with one background row, so 11 wide and 1 deep on the floor):
+  a free-standing cabinet with a dark screen and faint orbit tracks. The six status counts are drawn live by the renderer (engine/missionScreen.ts).
 - MISSION_DESK (48x32, 3x2 tiles with one background row, so 3x1 solid): the plain desk with a
   raised console of four small CRTs and the office PC at its right end. OFF plus three ON frames.
 
@@ -27,7 +27,7 @@ def rect(px, x0, y0, x1, y1, col):  # inclusive
 
 # ── MISSION_SCREEN ──────────────────────────────────────────────
 def draw_screen():
-    W, H = 144, 32
+    W, H = 176, 32
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     px = im.load()
     EDGE, BODY, BODY_D = c('#1a1e30'), c('#3a4268'), c('#2c3350')
@@ -38,7 +38,7 @@ def draw_screen():
     rect(px, 1, 1, W - 2, 5, TOP)
     rect(px, 1, 1, W - 2, 1, TOP_L)
     rect(px, 1, 5, W - 2, 5, TOP_D)
-    for x0 in range(10, W - 10, 27):
+    for x0 in range(10, W - 10, 28):
         rect(px, x0, 3, x0 + 7, 3, TOP_D)
     # the front face: the screen housing, and a console strip along the floor
     rect(px, 1, 7, W - 2, 26, BODY)
@@ -53,9 +53,9 @@ def draw_screen():
             if 8 <= y <= 25:
                 px[x, y] = col
     # console strip: a status light and a speaker grille under each column
-    lights = [c('#5fe04f'), c('#4f8df7'), c('#ffd83a'), c('#f0503c'), c('#ff7ac8')]
+    lights = [c('#ffd83a'), c('#5fe04f'), c('#4f8df7'), c('#ff9a2e'), c('#ff7ac8'), c('#f0503c')]
     for i, col in enumerate(lights):
-        x0 = 4 + i * 27 + 5
+        x0 = 4 + i * 28 + 5
         rect(px, x0, 28, x0 + 1, 29, col)
         for g in range(5):
             rect(px, x0 + 5 + g * 2, 28, x0 + 5 + g * 2, 29, EDGE)

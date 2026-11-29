@@ -1,5 +1,5 @@
 /**
- * Mission control furniture: the wall screen with the board's five status counts, and the
+ * Mission control furniture: the wall screen with the board's six status counts, and the
  * console desk whose seats are work seats. Loads the real manifests through the real loader.
  *
  * Run with: npm test
@@ -11,6 +11,15 @@ import path from 'node:path';
 import { beforeAll, test } from 'vitest';
 
 import { loadFurnitureAssets } from '../../server/src/assetLoader.js';
+import {
+  MISSION_SCREEN_COLORS,
+  MISSION_SCREEN_COLUMN_W,
+  MISSION_SCREEN_INNER_X,
+  MISSION_SCREEN_LABEL_GLYPH_GAP,
+  MISSION_SCREEN_LABEL_GLYPH_W,
+  MISSION_SCREEN_LABEL_GLYPHS,
+  MISSION_SCREEN_LABEL_SCALE,
+} from '../src/constants.js';
 import type { IssueBoardCardView } from '../src/office/engine/issueBoard.js';
 import {
   digitRects,
@@ -41,20 +50,20 @@ function card(number: number, status: IssueBoardCardView['status']): IssueBoardC
   return { id: `r#${number}`, number, title: `t${number}`, status, url: '' } as IssueBoardCardView;
 }
 
-test('the screen stands on the floor: 9 wide, 1 deep plus a background row, in the Tech tab but never a work computer', () => {
+test('the screen stands on the floor: 11 wide, 1 deep plus a background row, in the Tech tab but never a work computer', () => {
   const entry = getCatalogEntry('MISSION_SCREEN');
   assert.ok(entry);
-  assert.equal(entry.footprintW, 9);
+  assert.equal(entry.footprintW, 11);
   assert.equal(entry.footprintH - (entry.backgroundTiles ?? 0), 1);
   assert.ok(!entry.canPlaceOnWalls);
   assert.equal(entry.category, 'electronics');
   assert.ok(getCatalogByCategory('electronics').some((e) => e.type === 'MISSION_SCREEN'));
 });
 
-test('counts follow the five columns and ignore every other status', () => {
+test('counts follow the six columns and ignore every other status', () => {
   assert.deepEqual(
     MISSION_SCREEN_COLUMNS.map((c) => c.label),
-    ['READY', 'CODING', 'DESIGN', 'DECISION', 'REVIEW'],
+    ['READY', 'CODING', 'DESIGN', 'DECISION', 'REVIEW', 'BLOCKED'],
   );
   const cards = [
     card(1, 'needs_design'),
@@ -68,8 +77,41 @@ test('counts follow the five columns and ignore every other status', () => {
     card(9, 'blocked'),
     card(10, 'done'),
   ];
-  assert.deepEqual(missionCounts(cards), [1, 3, 2, 1, 0]);
-  assert.deepEqual(missionCounts([]), [0, 0, 0, 0, 0]);
+  assert.deepEqual(missionCounts(cards), [1, 3, 2, 1, 0, 1]);
+  assert.deepEqual(missionCounts([]), [0, 0, 0, 0, 0, 0]);
+});
+
+test('the colours: coding green, design blue, decision orange, review pink, blocked red, all distinct', () => {
+  const rgb = (status: string): [number, number, number] => {
+    const hex = MISSION_SCREEN_COLORS[status].slice(1);
+    return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  };
+  const [gr, gg, gb] = rgb('in_progress');
+  assert.ok(gg > gr && gg > gb, 'coding is green');
+  const [br, bg, bb] = rgb('needs_design');
+  assert.ok(bb > br && bb > bg, 'design is blue');
+  const [or, og, ob] = rgb('needs_decision');
+  assert.ok(or > og && og > ob && og > 100, 'decision is orange');
+  const [pr, pg, pb] = rgb('in_review');
+  assert.ok(pr > pb && pb > pg, 'review is pink');
+  const [rr, rg, rb] = rgb('blocked');
+  assert.ok(rr > 200 && rg < 120 && rb < 120, 'blocked is red');
+  const colours = MISSION_SCREEN_COLUMNS.map((c) => MISSION_SCREEN_COLORS[c.status]);
+  assert.equal(new Set(colours).size, MISSION_SCREEN_COLUMNS.length);
+});
+
+test('the six columns and their names fit the 11-tile sprite', () => {
+  const entry = getCatalogEntry('MISSION_SCREEN');
+  assert.ok(entry);
+  const spriteW = entry.footprintW * TILE_SIZE;
+  assert.ok(
+    MISSION_SCREEN_INNER_X + MISSION_SCREEN_COLUMNS.length * MISSION_SCREEN_COLUMN_W < spriteW,
+  );
+  const pitch = MISSION_SCREEN_LABEL_GLYPH_W + MISSION_SCREEN_LABEL_GLYPH_GAP;
+  for (const { label } of MISSION_SCREEN_COLUMNS) {
+    assert.ok(label.length * pitch * MISSION_SCREEN_LABEL_SCALE <= MISSION_SCREEN_COLUMN_W, label);
+    for (const ch of label) assert.ok(MISSION_SCREEN_LABEL_GLYPHS[ch], `glyph ${ch}`);
+  }
 });
 
 test('a count shows as two digits, capped at 99', () => {
