@@ -30,6 +30,7 @@ import {
   FIT_OBSTACLE_ATTR,
   OFFICE_CANVAS_TEST_ID,
   READ_ONLY_CONTROL_HINT,
+  SKY_BUTTON_ZOOM_INSET,
   VIEW_BOTTOM_MARGIN_CSS_PX,
   VIEW_FIT_CHECK_MS,
   VIEW_OPEN_TOP_FRACTION,
@@ -888,13 +889,14 @@ function App() {
           {/* View mode: the only way to change the office's size there. Sits
               under the sky button, a gap (8px) apart. */}
           {viewLocked && (
-            <ViewZoomMenu
-              className="mt-8 mr-4"
-              step={viewStep}
-              maxSteps={viewMaxSteps}
-              minSteps={viewMinSteps}
-              onStepChange={changeViewStep}
-            />
+            <div className="mt-8" style={{ marginRight: SKY_BUTTON_ZOOM_INSET }}>
+              <ViewZoomMenu
+                step={viewStep}
+                maxSteps={viewMaxSteps}
+                minSteps={viewMinSteps}
+                onStepChange={changeViewStep}
+              />
+            </div>
           )}
         </div>
       )}
