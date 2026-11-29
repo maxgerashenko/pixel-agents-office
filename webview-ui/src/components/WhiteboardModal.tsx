@@ -12,6 +12,10 @@ import {
 import { transport } from '../transport/index.js';
 import { Modal } from './ui/Modal.js';
 
+/** The board scrolls inside the modal (not the modal itself), so column titles stay pinned and the
+ *  details panel, laid over this fixed-size area, always opens on the visible screen. */
+const BOARD_SCROLL_MAX_HEIGHT = 'calc(100vh - 170px)';
+
 /** The whiteboard's big view: the GitHub board, one column per Status, kept live while open. */
 export function WhiteboardModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [cards, setCards] = useState(getIssueBoard);
@@ -43,15 +47,19 @@ export function WhiteboardModal({ isOpen, onClose }: { isOpen: boolean; onClose:
         <div
           data-testid="issue-board"
           onClick={() => setSelectedId(null)}
-          className="flex gap-4 px-4 py-4 overflow-x-auto text-text"
+          className="flex gap-4 px-4 pb-4 overflow-auto items-start text-text"
+          style={{ maxHeight: BOARD_SCROLL_MAX_HEIGHT }}
         >
           {issueBoardColumns(cards).map((column) => (
             <section
               key={column.status}
               data-testid={`issue-board-column-${column.status}`}
-              className="flex-none w-[150px] border-2 border-border bg-bg-dark p-4"
+              className="flex-none w-[150px] border-2 border-border bg-bg-dark px-4 pb-4"
             >
-              <h3 className="m-0 mb-4 text-base text-accent-bright">
+              <h3
+                data-testid={`issue-board-heading-${column.status}`}
+                className="sticky top-0 z-[1] m-0 mb-2 pt-4 pb-2 bg-bg-dark text-base text-accent-bright"
+              >
                 {column.label} <span className="text-text-muted">({column.cards.length})</span>
               </h3>
               <ul className="m-0 p-0 list-none">
