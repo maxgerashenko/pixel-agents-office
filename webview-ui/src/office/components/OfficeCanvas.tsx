@@ -10,7 +10,6 @@ import {
   ZOOM_SCROLL_THRESHOLD,
 } from '../../constants.js';
 import { unlockAudio } from '../../notificationSound.js';
-import { terminalLinkOpener } from '../../terminal/terminalLinks.js';
 import { transport } from '../../transport/index.js';
 import { furnitureAt } from '../editor/editorActions.js';
 import { buildEditorRenderState } from '../editor/editorRenderState.js';
@@ -26,19 +25,11 @@ import type {
 } from '../engine/renderer.js';
 import { renderFrame } from '../engine/renderer.js';
 import { skyMoonAt, toggleNightLineStyle } from '../engine/skyDraw.js';
-import { getSkyTasks, skyLinkAt } from '../engine/skyTasks.js';
+import { getSkyTasks, skyAirfieldAt } from '../engine/skyTasks.js';
 import { isWhiteboard, whiteboardPlates } from '../engine/whiteboard.js';
 import { EditTool, TILE_SIZE } from '../types.js';
 import { computeNormalModeCursor } from './officeCanvasCursor.js';
 import { useCanvasTouchGestures } from './useCanvasTouchGestures.js';
-
-/** Opens a task's pull request in a new tab, straight from the tap (iOS only allows it there). */
-function openSkyLink(uri: string): void {
-  terminalLinkOpener((url, target, features) => window.open(url as string, target, features))(
-    null,
-    uri,
-  );
-}
 
 /**
  * Cursor for a furniture drag that has started moving: 'copy' — the platform's
@@ -457,7 +448,8 @@ export function OfficeCanvas({
         canvas.style.cursor =
           hitId === null &&
           petId === null &&
-          (skyLinkAt(pos.deviceX, pos.deviceY) || skyMoonAt(pos.deviceX, pos.deviceY))
+          ((onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) ||
+            skyMoonAt(pos.deviceX, pos.deviceY))
             ? 'pointer'
             : cursor;
       }
@@ -475,6 +467,7 @@ export function OfficeCanvas({
       hitTestDeleteButton,
       hitTestRotateButton,
       clampPan,
+      onWhiteboardTap,
     ],
   );
 
@@ -697,10 +690,9 @@ export function OfficeCanvas({
         return;
       }
 
-      // A ready-to-merge plane, rocket or its lot: open the task's pull request
-      const link = skyLinkAt(pos.deviceX, pos.deviceY);
-      if (link) {
-        openSkyLink(link);
+      // The airfield: show the board
+      if (onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) {
+        onWhiteboardTap();
         return;
       }
 
