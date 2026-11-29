@@ -124,7 +124,12 @@ export function airfieldLayout(w: number, horizonY: number, px: number): Airfiel
     SKY_AIRFIELD_STRIP_LOT_W +
     SKY_AIRFIELD_TERMINAL_W;
   const strip = !inWoods && site !== null && gap >= (stripW + SKY_AIRFIELD_STRIP_GAP + 1) * px;
-  if (strip && site) return stripLayout(horizonY, px, stripW, site);
+  if (strip && site) return stripLayout(horizonY, px, stripW, site, woodsRight);
+  // Fully zoomed in the office leaves less room than the strip wants beside the zoom buttons, but
+  // the strip still fits if it may run under them: keep it on the right, never up on the skyline.
+  const tight =
+    !inWoods && site !== null && w - (site.office.x + site.office.w) >= (stripW + 1) * px;
+  if (tight && site) return stripLayout(horizonY, px, stripW, site, w);
   let hU: number;
   let left: number;
   let top: number;
@@ -182,7 +187,13 @@ export function airfieldLayout(w: number, horizonY: number, px: number): Airfiel
 }
 
 /** The strip: a long thin field in the woods, a tiny gap right of the office, its parking on the right. */
-function stripLayout(horizonY: number, px: number, wU: number, s: AirfieldSite): Airfield {
+function stripLayout(
+  horizonY: number,
+  px: number,
+  wU: number,
+  s: AirfieldSite,
+  right: number,
+): Airfield {
   const hU = Math.max(
     SKY_AIRFIELD_HEIGHT_MIN,
     Math.min(
@@ -190,7 +201,10 @@ function stripLayout(horizonY: number, px: number, wU: number, s: AirfieldSite):
       Math.floor(((s.h - horizonY) * SKY_AIRFIELD_WOODS_HEIGHT_SHARE) / px),
     ),
   );
-  const left = Math.round((s.office.x + s.office.w + SKY_AIRFIELD_STRIP_GAP * px) / px) * px;
+  const wanted = s.office.x + s.office.w + SKY_AIRFIELD_STRIP_GAP * px;
+  // slide left, toward the office, when the usual gap would push the strip past the right edge
+  const fit = Math.max(s.office.x + s.office.w + px, Math.min(wanted, right - (wU + 1) * px));
+  const left = Math.round(fit / px) * px;
   const top = woodsTop(horizonY, hU, px, s.h);
   const R = SKY_AIRFIELD_RUNWAY_W;
   const G = SKY_AIRFIELD_TAXI_W;
