@@ -29,6 +29,8 @@ export const ISSUE_BOARD_STATUSES = [
   'in_review',
   'needs_decision',
   'blocked',
+  'stale',
+  'person',
   'done',
 ] as const;
 export type IssueBoardStatus = (typeof ISSUE_BOARD_STATUSES)[number];
@@ -40,6 +42,8 @@ export type IssueBoardStatus = (typeof ISSUE_BOARD_STATUSES)[number];
  */
 const FLOW_LABEL_TO_STATUS_IN_PRIORITY_ORDER: ReadonlyArray<[string, IssueBoardStatus]> = [
   ['decision', 'needs_decision'],
+  ['status:stale', 'stale'],
+  ['stale', 'stale'],
   ['blocked', 'blocked'],
   ['review', 'in_review'],
   ['coding', 'in_progress'],
@@ -94,7 +98,10 @@ export function boardStatusOfIssue(issue: GhIssue): IssueBoardStatus {
   if (issue.state === 'CLOSED') return 'done';
   const labelNames = new Set(issue.labels.map((label) => label.name.toLowerCase()));
   for (const [flowLabel, status] of FLOW_LABEL_TO_STATUS_IN_PRIORITY_ORDER) {
-    if (labelNames.has(flowLabel)) return status;
+    if (!labelNames.has(flowLabel)) continue;
+    // A ready issue only Max can do waits in its own column, as on the GitHub board.
+    if (status === 'ready' && labelNames.has('runs-on:person')) return 'person';
+    return status;
   }
   return 'new';
 }

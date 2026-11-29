@@ -30,6 +30,12 @@ describe('boardStatusOfIssue', () => {
       'needs_decision',
     );
     expect(boardStatusOfIssue(issue({ state: 'CLOSED', labels: labels('blocked') }))).toBe('done');
+    expect(boardStatusOfIssue(issue({ labels: labels('ready', 'runs-on:person') }))).toBe('person');
+    expect(boardStatusOfIssue(issue({ labels: labels('coding', 'runs-on:person') }))).toBe(
+      'in_progress',
+    );
+    expect(boardStatusOfIssue(issue({ labels: labels('blocked', 'status:stale') }))).toBe('stale');
+    expect(boardStatusOfIssue(issue({ labels: labels('stale', 'ready') }))).toBe('stale');
   });
 });
 
