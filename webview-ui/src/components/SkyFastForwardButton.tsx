@@ -112,7 +112,15 @@ export function SkyFastForwardButton({ className = '' }: { className?: string })
       onBlur={() => set(false)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span className={celebrating ? 'invisible' : ''}>
+      {/* a fixed box as big as the larger sprite, sprite centred in it, so the
+          balloon and the ISS share a middle and the button never changes size */}
+      <span
+        className={`flex items-center justify-center ${celebrating ? 'invisible' : ''}`}
+        style={{
+          width: SKY_BUTTON_ISS[0].length * SKY_BUTTON_SCALE,
+          height: SKY_BUTTON_BALLOON.length * SKY_BUTTON_SCALE,
+        }}
+      >
         <PixelSprite rows={night ? SKY_BUTTON_ISS : SKY_BUTTON_BALLOON}>
           {lamp && !night && (
             <>

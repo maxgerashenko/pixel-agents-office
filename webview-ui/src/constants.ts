@@ -1007,6 +1007,8 @@ export const SKY_BUTTON_ISS = [
 /** CSS pixels per sprite pixel of the sky button, and how often it checks day or night. */
 export const SKY_BUTTON_SCALE = 4;
 export const SKY_BUTTON_CHECK_MS = 250;
+/** Right inset that centres the 36px zoom sign under the sky button (68px ISS width + 8px padding). */
+export const SKY_BUTTON_ZOOM_INSET = (17 * SKY_BUTTON_SCALE + 8 - 36) / 2;
 
 // ── Hourly music (YouTube IFrame player synced to the :00 clock) ──
 /** localStorage keys (per device): the track link and whether music is on. */
