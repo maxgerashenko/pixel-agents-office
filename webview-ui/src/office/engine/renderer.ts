@@ -488,8 +488,8 @@ function drawMissionCounts(
   const pitch = MISSION_SCREEN_LABEL_GLYPH_W + MISSION_SCREEN_LABEL_GLYPH_GAP;
   const pairW = MISSION_SCREEN_DIGIT_W * 2 + MISSION_SCREEN_DIGIT_GAP;
   const fill = ctx.fillStyle;
-  MISSION_SCREEN_COLUMNS.forEach(({ label }, i) => {
-    ctx.fillStyle = MISSION_SCREEN_COLORS[i];
+  MISSION_SCREEN_COLUMNS.forEach(({ status, label }, i) => {
+    ctx.fillStyle = MISSION_SCREEN_COLORS[status];
     const colX = MISSION_SCREEN_INNER_X + i * MISSION_SCREEN_COLUMN_W;
     const pairX = colX + Math.floor((MISSION_SCREEN_COLUMN_W - pairW) / 2);
     missionDigits(counts[i] ?? 0)
