@@ -1,7 +1,7 @@
 /**
  * The mission screen: a MISSION_SCREEN item, a floor-standing unit one cell deep, shows how many
  * issues the GitHub board (engine/issueBoard, the same data the sky and the whiteboard read) holds
- * in each of the five statuses that are active work, as five big coloured two-digit counts with
+ * in each of the six statuses that are active work, as six big coloured two-digit counts with
  * the status name under each. A tap on it opens the board, like the whiteboard. Pure and
  * DOM-free; the renderer draws the counts over the sprite, in the scene's depth order.
  */
@@ -16,13 +16,14 @@ import {
 } from '../../constants.js';
 import { ISSUE_BOARD_COLUMNS, type IssueBoardCardView } from './issueBoard.js';
 
-/** Statuses the screen counts (no Blocked column); their order comes from the board's own list. */
+/** Statuses the screen counts (every board column but New and Done); their order comes from the board's own list. */
 const MISSION_STATUSES: ReadonlySet<IssueBoardStatus> = new Set([
   'ready',
   'in_progress',
   'needs_design',
   'needs_decision',
   'in_review',
+  'blocked',
 ]);
 
 /** The screen's columns, in the board's order: a board status and the word shown under its count. */
