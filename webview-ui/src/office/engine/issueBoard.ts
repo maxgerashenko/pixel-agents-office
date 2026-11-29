@@ -7,19 +7,19 @@ import type { IssueBoardCard, IssueBoardStatus } from '../../../../core/src/mess
 
 export type IssueBoardCardView = IssueBoardCard;
 
-/** The board's columns, left to right, with the names the GitHub board shows. */
+/** The board's columns, left to right, with the names the GitHub board shows. The mission screen takes its order from here. */
 export const ISSUE_BOARD_COLUMNS: ReadonlyArray<{ status: IssueBoardStatus; label: string }> = [
   { status: 'new', label: 'New' },
   { status: 'ready', label: 'Ready' },
-  { status: 'needs_design', label: 'Design' },
   { status: 'in_progress', label: 'Coding' },
-  { status: 'blocked', label: 'Blocked' },
+  { status: 'needs_design', label: 'Design' },
   { status: 'needs_decision', label: 'Decision' },
   { status: 'in_review', label: 'Review' },
+  { status: 'blocked', label: 'Blocked' },
   { status: 'done', label: 'Done' },
 ];
 
-/** Columns kept off the board: backlog and finished issues are not active work (Blocked is shown, after Coding). */
+/** Columns kept off the board: backlog and finished issues are not active work (Blocked is shown, last). */
 const HIDDEN_STATUSES: ReadonlySet<IssueBoardStatus> = new Set(['new', 'done']);
 
 const KNOWN_STATUSES = new Set<string>(ISSUE_BOARD_COLUMNS.map((c) => c.status));
