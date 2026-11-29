@@ -21,8 +21,8 @@ export const MISSION_SCREEN_COLUMNS: ReadonlyArray<{ status: IssueBoardStatus; l
   { status: 'ready', label: 'READY' },
   { status: 'needs_design', label: 'DESIGN' },
   { status: 'in_progress', label: 'CODING' },
-  { status: 'in_review', label: 'REVIEW' },
   { status: 'needs_decision', label: 'DECISION' },
+  { status: 'in_review', label: 'REVIEW' },
 ];
 
 /** Issues per column, in column order. */
