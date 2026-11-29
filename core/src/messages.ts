@@ -295,15 +295,15 @@ export interface AnonymousSchema_99 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_109[];
+  decisions: AnonymousSchema_110[];
 }
 
-export interface AnonymousSchema_109 {
+export interface AnonymousSchema_110 {
   question: string;
-  options: AnonymousSchema_112[];
+  options: AnonymousSchema_113[];
 }
 
-export interface AnonymousSchema_112 {
+export interface AnonymousSchema_113 {
   label: string;
   recommended: boolean;
   ticked: boolean;
