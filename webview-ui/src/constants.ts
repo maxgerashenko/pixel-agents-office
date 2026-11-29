@@ -1403,8 +1403,14 @@ export const WHITEBOARD_MODAL_Z_INDEX = 52;
 
 // ── Mission screen (the MISSION_SCREEN item shows the board's five status counts) ──
 export const MISSION_SCREEN_FURNITURE_TYPE = 'MISSION_SCREEN';
-/** Count and label colour per column: ready, design, coding, review, decision. */
-export const MISSION_SCREEN_COLORS = ['#5fe04f', '#4f8df7', '#ffd83a', '#f0503c', '#ff7ac8'];
+/** Count and label colour per status; the screen's column order follows the board, not this map. */
+export const MISSION_SCREEN_COLORS: Readonly<Record<string, string>> = {
+  ready: '#5fe04f',
+  in_progress: '#ffd83a',
+  needs_design: '#4f8df7',
+  needs_decision: '#f0503c',
+  in_review: '#ff7ac8',
+};
 export const MISSION_SCREEN_COUNT_MAX = 99;
 /** The dark screen inside the frame starts here, and each of the five columns is this wide (sprite pixels). */
 export const MISSION_SCREEN_INNER_X = 4;

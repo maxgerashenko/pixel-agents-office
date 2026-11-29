@@ -14,16 +14,22 @@ import {
   MISSION_SCREEN_DIGIT_W,
   MISSION_SCREEN_FURNITURE_TYPE,
 } from '../../constants.js';
-import type { IssueBoardCardView } from './issueBoard.js';
+import { ISSUE_BOARD_COLUMNS, type IssueBoardCardView } from './issueBoard.js';
 
-/** The screen's columns, left to right: a board status and the word shown under its count. */
-export const MISSION_SCREEN_COLUMNS: ReadonlyArray<{ status: IssueBoardStatus; label: string }> = [
-  { status: 'ready', label: 'READY' },
-  { status: 'needs_design', label: 'DESIGN' },
-  { status: 'in_progress', label: 'CODING' },
-  { status: 'needs_decision', label: 'DECISION' },
-  { status: 'in_review', label: 'REVIEW' },
-];
+/** Statuses the screen counts (no Blocked column); their order comes from the board's own list. */
+const MISSION_STATUSES: ReadonlySet<IssueBoardStatus> = new Set([
+  'ready',
+  'in_progress',
+  'needs_design',
+  'needs_decision',
+  'in_review',
+]);
+
+/** The screen's columns, in the board's order: a board status and the word shown under its count. */
+export const MISSION_SCREEN_COLUMNS: ReadonlyArray<{ status: IssueBoardStatus; label: string }> =
+  ISSUE_BOARD_COLUMNS.filter(({ status }) => MISSION_STATUSES.has(status)).map(
+    ({ status, label }) => ({ status, label: label.toUpperCase() }),
+  );
 
 /** Issues per column, in column order. */
 export function missionCounts(cards: IssueBoardCardView[]): number[] {
