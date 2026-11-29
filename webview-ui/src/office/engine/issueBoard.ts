@@ -16,8 +16,6 @@ export const ISSUE_BOARD_COLUMNS: ReadonlyArray<{ status: IssueBoardStatus; labe
   { status: 'blocked', label: 'Blocked' },
   { status: 'needs_decision', label: 'Decision' },
   { status: 'in_review', label: 'Review' },
-  { status: 'stale', label: 'Stale' },
-  { status: 'person', label: 'Person' },
   { status: 'done', label: 'Done' },
 ];
 

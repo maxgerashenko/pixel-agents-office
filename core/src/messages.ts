@@ -282,8 +282,6 @@ export type IssueBoardStatus =
   | 'in_review'
   | 'needs_decision'
   | 'blocked'
-  | 'stale'
-  | 'person'
   | 'done';
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
