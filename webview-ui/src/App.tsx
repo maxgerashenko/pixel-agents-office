@@ -722,16 +722,6 @@ function App() {
             />
           )}
 
-          {/* View mode: the only way to change the office's size there. */}
-          {viewLocked && (
-            <ViewZoomMenu
-              step={viewStep}
-              maxSteps={viewMaxSteps}
-              minSteps={viewMinSteps}
-              onStepChange={changeViewStep}
-            />
-          )}
-
           {/* Vignette overlay */}
           <div
             className="absolute inset-0 pointer-events-none"
@@ -885,14 +875,27 @@ function App() {
           the same whichever sprite (balloon or ISS) the sky button shows. */}
       {!isDebugMode && (
         <div
-          className={`flex items-center ${
+          className={`flex flex-col items-end ${
             isMobile
               ? 'absolute mobile-safe-top mt-12 right-20 z-20'
               : 'absolute right-24 top-24 z-44'
           }`}
         >
-          <MusicButton className="mr-26" />
-          <SkyFastForwardButton />
+          <div className="flex items-center">
+            <MusicButton className="mr-26" />
+            <SkyFastForwardButton />
+          </div>
+          {/* View mode: the only way to change the office's size there. Sits
+              under the sky button, a gap (8px) apart. */}
+          {viewLocked && (
+            <ViewZoomMenu
+              className="mt-8 mr-4"
+              step={viewStep}
+              maxSteps={viewMaxSteps}
+              minSteps={viewMinSteps}
+              onStepChange={changeViewStep}
+            />
+          )}
         </div>
       )}
       {!isDebugMode && <MergeCelebration />}

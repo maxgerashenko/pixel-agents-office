@@ -6,22 +6,26 @@ interface ViewZoomMenuProps {
   /** Steps smaller than the fit on offer (a positive count). */
   minSteps: number;
   onStepChange: (step: number) => void;
+  /** Placement; the parent positions it (top right, under the sky button). */
+  className?: string;
 }
 
 /**
- * View mode's size menu, a small wooden sign post at the bottom right: + makes
+ * View mode's size menu, a small wooden sign post at the top right, under the sky button: + makes
  * the office bigger (less sky and ground either side), − smaller, down to the
  * fitted size. The camera is locked in view mode, so this is the only control
  * over size there. Hidden when the screen offers only one size.
  */
-export function ViewZoomMenu({ step, maxSteps, minSteps, onStepChange }: ViewZoomMenuProps) {
+export function ViewZoomMenu({
+  step,
+  maxSteps,
+  minSteps,
+  onStepChange,
+  className = '',
+}: ViewZoomMenuProps) {
   if (maxSteps + minSteps <= 0) return null;
   return (
-    <div
-      data-testid="view-zoom-menu"
-      className="absolute right-10 z-10 flex flex-col items-center gap-4"
-      style={{ bottom: 66 }} // 40px above the 26px version label at the bottom edge
-    >
+    <div data-testid="view-zoom-menu" className={`flex flex-col items-center gap-4 ${className}`}>
       <button
         type="button"
         className="cabin-plank"
