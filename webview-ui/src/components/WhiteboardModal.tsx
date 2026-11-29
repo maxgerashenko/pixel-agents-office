@@ -153,6 +153,19 @@ export function WhiteboardModal({ isOpen, onClose }: { isOpen: boolean; onClose:
               >
                 Open on GitHub
               </button>
+              {selected.details.pullRequestUrl &&
+                isOpenableIssueUrl(selected.details.pullRequestUrl) && (
+                  <button
+                    type="button"
+                    data-testid="issue-open-pr"
+                    onClick={() =>
+                      window.open(selected.details.pullRequestUrl, '_blank', 'noopener,noreferrer')
+                    }
+                    className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+                  >
+                    Open PR
+                  </button>
+                )}
               <button
                 type="button"
                 data-testid="issue-details-close"

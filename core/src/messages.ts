@@ -294,6 +294,7 @@ export interface AnonymousSchema_99 {
   scope: string;
   verify: string;
   pullRequestStage?: string;
+  pullRequestUrl?: string;
   decisions: AnonymousSchema_109[];
 }
 

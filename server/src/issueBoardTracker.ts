@@ -75,6 +75,8 @@ export interface IssueBoardCardDetails {
   verify: string;
   decisions: DecisionQuestion[];
   pullRequestStage?: TaskStage;
+  /** Web page of the open pull request that fixes this issue; the newest when several do. */
+  pullRequestUrl?: string;
 }
 
 /** The fields of `gh issue list --json ...` this reads. */
@@ -88,6 +90,8 @@ export interface GhIssue {
   body?: string;
   /** Added by the tracker, not by `gh`: the stage of the open pull request that fixes this issue. */
   pullRequestStage?: TaskStage;
+  /** Added by the tracker, not by `gh`: the web page of that pull request. */
+  pullRequestUrl?: string;
   /** Added by the tracker: a plan file `plan/feature-<number>-*.md` exists in the repo. */
   hasPlanFile?: boolean;
 }
@@ -136,6 +140,7 @@ function detailsOfIssue(issue: GhIssue): IssueBoardCardDetails {
     verify: sections.verify,
     decisions: decisionsOfSection(sections.decisionNeeded),
     ...(issue.pullRequestStage ? { pullRequestStage: issue.pullRequestStage } : {}),
+    ...(issue.pullRequestUrl ? { pullRequestUrl: issue.pullRequestUrl } : {}),
   };
 }
 
@@ -200,7 +205,19 @@ function runGhIssueList(
   });
 }
 
-type GhOpenPr = GhPr & { closingIssuesReferences?: { number: number }[] };
+export type GhOpenPr = GhPr & { closingIssuesReferences?: { number: number }[] };
+
+/** Pure: per issue number, the stage and web page of the open pull request that fixes it; the newest wins. */
+export function openPrLinksByIssue(
+  openPrs: GhOpenPr[],
+): Map<number, { stage: TaskStage; url?: string }> {
+  const links = new Map<number, { stage: TaskStage; url?: string }>();
+  for (const pr of [...openPrs].sort((a, b) => a.number - b.number)) {
+    for (const ref of pr.closingIssuesReferences ?? [])
+      links.set(ref.number, { stage: stageOfPr(pr), url: pr.url });
+  }
+  return links;
+}
 
 function runGh(args: string[], stdin?: string): Promise<string | null> {
   return new Promise((resolve) => {
@@ -269,14 +286,11 @@ async function fetchIssues(dir: string): Promise<GhIssue[] | null> {
   ]);
   if (open === null) return null;
   const planned = issueNumbersWithPlanFile(dir);
-  const stageByIssueNumber = new Map<number, TaskStage>();
-  for (const pr of openPrs) {
-    for (const ref of pr.closingIssuesReferences ?? [])
-      stageByIssueNumber.set(ref.number, stageOfPr(pr));
-  }
+  const links = openPrLinksByIssue(openPrs);
   const enriched = open.map((issue) => ({
     ...issue,
-    pullRequestStage: stageByIssueNumber.get(issue.number),
+    pullRequestStage: links.get(issue.number)?.stage,
+    pullRequestUrl: links.get(issue.number)?.url,
     hasPlanFile: planned.has(issue.number),
   }));
   return [...enriched, ...(closed ?? [])];

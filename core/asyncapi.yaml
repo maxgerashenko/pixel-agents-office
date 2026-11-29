@@ -662,6 +662,7 @@ components:
             scope: { type: string }
             verify: { type: string }
             pullRequestStage: { type: string }
+            pullRequestUrl: { type: string }
             decisions:
               type: array
               items:

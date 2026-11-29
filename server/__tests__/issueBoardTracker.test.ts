@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   boardStatusOfIssue,
   type GhIssue,
+  type GhOpenPr,
   issueBoardFromIssues,
   IssueBoardTracker,
+  openPrLinksByIssue,
 } from '../src/issueBoardTracker.js';
 
 const issue = (over: Partial<GhIssue>): GhIssue => ({
@@ -154,6 +156,33 @@ describe('issueBoardFromIssues details', () => {
     const [card] = issueBoardFromIssues([issue({})], 0);
     expect(card.details?.beforeAfter).toBe('');
     expect(card.details?.decisions).toEqual([]);
+  });
+});
+
+describe('pull request link on a card', () => {
+  it('carries the pull request page in the details, and none when there is no pull request', () => {
+    const url = 'https://github.com/o/r/pull/7';
+    const [withPr] = issueBoardFromIssues([issue({ pullRequestUrl: url })], 0);
+    expect(withPr.details?.pullRequestUrl).toBe(url);
+    const [without] = issueBoardFromIssues([issue({})], 0);
+    expect(without.details?.pullRequestUrl).toBeUndefined();
+  });
+
+  it('links an issue to the newest open pull request that closes it', () => {
+    const pr = (number: number, closes: number[]) =>
+      ({
+        number,
+        url: `https://github.com/o/r/pull/${number}`,
+        title: 't',
+        headRefName: 'b',
+        state: 'OPEN',
+        isDraft: true,
+        closingIssuesReferences: closes.map((n) => ({ number: n })),
+      }) as unknown as GhOpenPr;
+    const links = openPrLinksByIssue([pr(9, [1]), pr(4, [1, 2])]);
+    expect(links.get(1)?.url).toBe('https://github.com/o/r/pull/9');
+    expect(links.get(2)?.url).toBe('https://github.com/o/r/pull/4');
+    expect(links.get(3)).toBeUndefined();
   });
 });
 
