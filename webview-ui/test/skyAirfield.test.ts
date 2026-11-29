@@ -280,6 +280,25 @@ test('beside a full-size office the field narrows to a strip, a tiny gap off the
   }
 });
 
+test('fully zoomed in, with less room than the strip wants, the strip slides toward the office instead of going up on the skyline', () => {
+  const office = { x: 100, y: 200, w: 1000, h: 400 };
+  // 25 sprite pixels of room at 6px, but the zoom-button reserve eats the usual gap
+  const w = office.x + office.w + 25 * 6 + 6;
+  setAirfieldSite({ h: 700, office });
+  try {
+    const f = airfieldLayout(w, 150, 6);
+    assert.equal(f.strip, true);
+    assert.ok(f.left > office.x + office.w);
+    assert.ok(f.left + f.width <= w);
+    assert.ok(f.top >= 150);
+    // no room at all for even the strip: skyline
+    setAirfieldSite({ h: 700, office: { ...office, w: office.w + 40 } });
+    assert.equal(airfieldLayout(w, 150, 6).strip, false);
+  } finally {
+    setAirfieldSite(null);
+  }
+});
+
 test('in the woods the field sits low: the gap under it is half what it was, never negative', () => {
   const office = { x: 100, y: 200, w: 600, h: 400 };
   const w = office.x + office.w + 400 + SKY_AIRFIELD_CONTROLS_RESERVE_CSS_PX;
