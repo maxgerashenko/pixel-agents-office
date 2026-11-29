@@ -1407,8 +1407,8 @@ export const WHITEBOARD_MODAL_Z_INDEX = 52;
 export const MISSION_SCREEN_FURNITURE_TYPE = 'MISSION_SCREEN';
 /** Count and label colour per status; the screen's column order follows the board, not this map. */
 export const MISSION_SCREEN_COLORS: Readonly<Record<string, string>> = {
-  ready: '#ffd83a',
-  in_progress: '#5fe04f',
+  ready: '#5fe04f',
+  in_progress: '#ffd83a',
   needs_design: '#4f8df7',
   needs_decision: '#ff9a2e',
   in_review: '#ff7ac8',

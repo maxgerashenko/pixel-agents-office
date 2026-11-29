@@ -81,13 +81,15 @@ test('counts follow the six columns and ignore every other status', () => {
   assert.deepEqual(missionCounts([]), [0, 0, 0, 0, 0, 0]);
 });
 
-test('the colours: coding green, design blue, decision orange, review pink, blocked red, all distinct', () => {
+test('the colours: ready green, coding yellow, design blue, decision orange, review pink, blocked red, all distinct', () => {
   const rgb = (status: string): [number, number, number] => {
     const hex = MISSION_SCREEN_COLORS[status].slice(1);
     return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
   };
-  const [gr, gg, gb] = rgb('in_progress');
-  assert.ok(gg > gr && gg > gb, 'coding is green');
+  const [gr, gg, gb] = rgb('ready');
+  assert.ok(gg > gr && gg > gb, 'ready is green');
+  const [yr, yg, yb] = rgb('in_progress');
+  assert.ok(yr > 200 && yg > 200 && yb < 120, 'coding is yellow');
   const [br, bg, bb] = rgb('needs_design');
   assert.ok(bb > br && bb > bg, 'design is blue');
   const [or, og, ob] = rgb('needs_decision');
