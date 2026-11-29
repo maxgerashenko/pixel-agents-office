@@ -102,6 +102,9 @@ export function boardStatusOfIssue(issue: GhIssue): IssueBoardStatus {
     if (status === 'ready' && labelNames.has('runs-on:person')) return 'new';
     return status;
   }
+  // The Decision column holds issues waiting on a choice: they carry a cost-, legal-, critical- or
+  // minor-decision label and no other flow label (the board sync leaves them where they were put).
+  for (const name of labelNames) if (name.endsWith('-decision')) return 'needs_decision';
   return 'new';
 }
 
