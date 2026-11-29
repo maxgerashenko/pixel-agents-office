@@ -25,7 +25,7 @@ import {
   resetSkyMotion,
   setSkyNight,
   setSkyTasks,
-  skyLinkAt,
+  skyAirfieldAt,
   skyMotionKind,
   skyStateForTest,
   type SkyTask,
@@ -201,60 +201,19 @@ test('at night a landing is a rocket coming down onto the right lot', () => {
   assert.equal(skyMotionKind('a'), 'parked');
 });
 
-test('a parked task with a link is a button over its bay, day or night; a task with none, or a flyer, is not', () => {
-  const calls: unknown[] = [];
-  const ctx = new Proxy(
-    {},
-    { get: () => () => calls.push(0), set: () => true },
-  ) as unknown as CanvasRenderingContext2D;
-  const url = 'https://github.com/o/r/pull/7';
-  for (const night of [0, 1]) {
-    resetSkyMotion();
-    setSkyNight(night);
-    setSkyTasks([{ id: 'a', title: 'a', stage: 'in_review', url }]);
-    const p = at(0);
-    assert.ok(p);
-    drawGroundPlanes(ctx, W, H, PX, 0);
-    assert.equal(skyLinkAt(p.x, p.y), url);
-    assert.equal(skyLinkAt(p.x + 5 * PX, p.y + 4 * PX), url);
-    assert.equal(skyLinkAt(p.x - 20 * PX, p.y), null);
-  }
-  // no link, or not parked: nothing to press
-  resetSkyMotion();
-  setSkyNight(0);
-  setSkyTasks([{ id: 'a', title: 'a', stage: 'in_review' }]);
-  const q = at(0);
-  drawGroundPlanes(ctx, W, H, PX, 0);
-  assert.equal(q && skyLinkAt(q.x, q.y), null);
-  // any parked task with a link is a button, whatever its status
-  for (const stage of ['plan_ready', 'needs_decision', 'ready'] as const) {
-    setSkyTasks([{ id: 'a', title: 'a', stage, url }]);
-    resetSkyMotion();
-    const t = at(0);
-    drawGroundPlanes(ctx, W, H, PX, 0);
-    assert.equal(t && skyLinkAt(t.x, t.y), url, stage);
-  }
-  // a flying task is not a button
-  setSkyTasks([{ id: 'a', title: 'a', stage: 'coding', url }]);
-  resetSkyMotion();
-  const f = at(0);
-  drawGroundPlanes(ctx, W, H, PX, 0);
-  assert.equal(f && skyLinkAt(f.x, f.y), null);
-});
-
-test('a plan with a link is a button over its bay too', () => {
+test('the airfield is the button: a tap on it hits, a tap on the sky does not', () => {
   const ctx = new Proxy(
     {},
     { get: () => () => 0, set: () => true },
   ) as unknown as CanvasRenderingContext2D;
-  const url = 'https://github.com/o/r/pull/7/files';
   resetSkyMotion();
   setSkyNight(0);
-  setSkyTasks([{ id: 'a', title: 'a', stage: 'plan_ready', url }]);
-  const p = at(0);
-  assert.ok(p);
+  setSkyTasks([{ id: 'a', title: 'a', stage: 'in_review', url: 'https://github.com/o/r/pull/7' }]);
   drawGroundPlanes(ctx, W, H, PX, 0);
-  assert.equal(skyLinkAt(p.x, p.y), url);
+  const f = airfieldLayout(W, H, PX);
+  assert.equal(skyAirfieldAt(f.left + f.width / 2, f.top + f.height / 2), true);
+  assert.equal(skyAirfieldAt(f.left - 20 * PX, f.top + f.height / 2), false);
+  assert.equal(skyAirfieldAt(f.left + f.width / 2, f.top - 20 * PX), false);
 });
 
 test('beside a full-size office the field narrows to a strip, a tiny gap off the office, parking on the right', () => {

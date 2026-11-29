@@ -23,8 +23,6 @@ import {
   SKY_AIRFIELD_LANDING_ROLL_SEC,
   SKY_AIRFIELD_LANDING_TAXI_SEC,
   SKY_AIRFIELD_LIFT_BLEND,
-  SKY_AIRFIELD_LOT_W,
-  SKY_AIRFIELD_SLOT_PITCH,
   SKY_AIRFIELD_TAKEOFF_ROLL_SEC,
   SKY_AIRFIELD_TAKEOFF_TAXI_SEC,
   SKY_PR_NUMBER_EDGE_GAP_UNITS,
@@ -83,7 +81,7 @@ export interface SkyTask {
   id: string;
   title: string;
   stage: SkyTaskStage;
-  /** The pull request's web page (a tap on a parked task opens its issue). */
+  /** The pull request's web page. */
   url?: string;
 }
 
@@ -965,22 +963,13 @@ export function skyStateForTest(
   return { mode: s.mode === 'turn' ? 'air' : 'ground', x: s.x, y: s.y };
 }
 
-interface LinkHit {
-  x0: number;
-  x1: number;
-  y0: number;
-  y1: number;
-  url: string;
-}
-/** Where parked planes stand on the canvas as last drawn, in device pixels. */
-let linkHits: LinkHit[] = [];
+/** The airfield as last drawn (both fields when twinned), in device pixels. */
+let airfieldHit: { x0: number; x1: number; y0: number; y1: number } | null = null;
 
-/** The issue link of the parked plane, rocket or lot at a device-pixel point, if any. */
-export function skyLinkAt(deviceX: number, deviceY: number): string | null {
-  const hit = linkHits.find(
-    (h) => deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1,
-  );
-  return hit ? hit.url : null;
+/** Whether a device-pixel point is on the airfield: a tap there opens the board. */
+export function skyAirfieldAt(deviceX: number, deviceY: number): boolean {
+  const h = airfieldHit;
+  return !!h && deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1;
 }
 
 /** The planes that are on the airfield (parked, taxiing, rolling): drawn above the field, whatever the hour. */
@@ -991,21 +980,15 @@ export function drawGroundPlanes(
   px: number,
   sec: number,
 ): void {
-  linkHits = [];
+  const field = airfieldLayout(w, horizonY, px);
+  airfieldHit = {
+    x0: field.left,
+    x1: field.left + field.width + field.twinDx,
+    y0: field.top,
+    y1: field.top + field.height,
+  };
   for (const [task, s] of statesNow(sec, w, horizonY, px)) {
     if (s.mode === 'air') continue;
-    if (s.mode === 'ground' && s.parked && task.url) {
-      // the whole bay is the button: plane (or rocket), beacon and the lot round them
-      const halfW = (SKY_AIRFIELD_LOT_W * px) / 2;
-      const halfH = (SKY_AIRFIELD_SLOT_PITCH * px) / 2;
-      linkHits.push({
-        x0: s.x - halfW,
-        x1: s.x + halfW,
-        y0: s.y - halfH,
-        y1: s.y + halfH,
-        url: task.url,
-      });
-    }
     const colour = SKY_TASK_COLORS[s.stageIndex];
     if (s.mode === 'ground' && s.parked) {
       // a parked plane and rocket trade places over the same dusk and dawn window as the
