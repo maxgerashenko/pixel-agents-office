@@ -40,6 +40,9 @@ export type IssueBoardStatus = (typeof ISSUE_BOARD_STATUSES)[number];
  */
 const FLOW_LABEL_TO_STATUS_IN_PRIORITY_ORDER: ReadonlyArray<[string, IssueBoardStatus]> = [
   ['decision', 'needs_decision'],
+  // Stale issues have no office column: hidden like New, as on the board's Ready/Coding counts.
+  ['status:stale', 'new'],
+  ['stale', 'new'],
   ['blocked', 'blocked'],
   ['review', 'in_review'],
   ['coding', 'in_progress'],
@@ -94,8 +97,14 @@ export function boardStatusOfIssue(issue: GhIssue): IssueBoardStatus {
   if (issue.state === 'CLOSED') return 'done';
   const labelNames = new Set(issue.labels.map((label) => label.name.toLowerCase()));
   for (const [flowLabel, status] of FLOW_LABEL_TO_STATUS_IN_PRIORITY_ORDER) {
-    if (labelNames.has(flowLabel)) return status;
+    if (!labelNames.has(flowLabel)) continue;
+    // A ready issue only Max can do waits in the board's Person column, which the office does not show.
+    if (status === 'ready' && labelNames.has('runs-on:person')) return 'new';
+    return status;
   }
+  // The Decision column holds issues waiting on a choice: they carry a cost-, legal-, critical- or
+  // minor-decision label and no other flow label (the board sync leaves them where they were put).
+  for (const name of labelNames) if (name.endsWith('-decision')) return 'needs_decision';
   return 'new';
 }
 

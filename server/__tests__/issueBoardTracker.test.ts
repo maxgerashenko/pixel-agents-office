@@ -29,7 +29,19 @@ describe('boardStatusOfIssue', () => {
     expect(boardStatusOfIssue(issue({ labels: labels('blocked', 'decision') }))).toBe(
       'needs_decision',
     );
+    expect(boardStatusOfIssue(issue({ labels: labels('critical-decision') }))).toBe(
+      'needs_decision',
+    );
+    expect(boardStatusOfIssue(issue({ labels: labels('blocked', 'minor-decision') }))).toBe(
+      'blocked',
+    );
     expect(boardStatusOfIssue(issue({ state: 'CLOSED', labels: labels('blocked') }))).toBe('done');
+    expect(boardStatusOfIssue(issue({ labels: labels('ready', 'runs-on:person') }))).toBe('new');
+    expect(boardStatusOfIssue(issue({ labels: labels('coding', 'runs-on:person') }))).toBe(
+      'in_progress',
+    );
+    expect(boardStatusOfIssue(issue({ labels: labels('blocked', 'status:stale') }))).toBe('new');
+    expect(boardStatusOfIssue(issue({ labels: labels('stale', 'ready') }))).toBe('new');
   });
 });
 
