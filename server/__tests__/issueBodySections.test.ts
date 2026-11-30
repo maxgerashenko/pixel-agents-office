@@ -100,3 +100,28 @@ describe('tickDecisionOption', () => {
     expect(tickDecisionOption(NEW_LAYOUT, 0, 9)).toBeNull();
   });
 });
+
+describe('Open questions section', () => {
+  const BODY =
+    '## Blocked by\n#41\n\n## Open questions\n**1. Which id?**\n- [ ] Option A (recommended): env\n- [ ] Option B: db row\n\n## Verify\n- [ ] run\n';
+
+  it('reads the options from ## Open questions', () => {
+    const decisions = decisionsOfSection(sectionsOfIssueBody(BODY).decisionNeeded);
+    expect(decisions).toEqual([
+      {
+        question: '1. Which id?',
+        options: [
+          { label: 'Option A (recommended): env', recommended: true, ticked: false },
+          { label: 'Option B: db row', recommended: false, ticked: false },
+        ],
+      },
+    ]);
+  });
+
+  it('ticks an option under ## Open questions without touching ## Verify', () => {
+    const next = tickDecisionOption(BODY, 0, 1) ?? '';
+    expect(next).toContain('- [ ] Option A (recommended): env');
+    expect(next).toContain('- [x] Option B: db row');
+    expect(next).toContain('- [ ] run');
+  });
+});
