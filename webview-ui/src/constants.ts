@@ -1402,6 +1402,16 @@ export const WHITEBOARD_PLATE_COLOR = '#efebe8';
 /** How often the open list re-reads the board, ms. */
 export const WHITEBOARD_REFRESH_MS = 1000;
 export const WHITEBOARD_MODAL_Z_INDEX = 52;
+/** The board's Blocked graph: an issue's box, the gaps between columns and rows, an arrow's head (CSS px). */
+export const BLOCKED_GRAPH_NODE_W = 150;
+export const BLOCKED_GRAPH_NODE_H = 64;
+export const BLOCKED_GRAPH_COLUMN_GAP = 56;
+export const BLOCKED_GRAPH_ROW_GAP = 16;
+export const BLOCKED_GRAPH_ARROW_PX = 8;
+export const BLOCKED_GRAPH_LINE_PX = 2;
+/** Arrows from different blockers bend in their own lane of the gap, this far apart, so they never merge. */
+export const BLOCKED_GRAPH_LANE_PX = 6;
+export const BLOCKED_GRAPH_LANES = 5;
 
 // ── Mission screen (the MISSION_SCREEN item shows the board's six status counts) ──
 export const MISSION_SCREEN_FURNITURE_TYPE = 'MISSION_SCREEN';

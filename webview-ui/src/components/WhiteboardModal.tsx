@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { WHITEBOARD_MODAL_Z_INDEX, WHITEBOARD_REFRESH_MS } from '../constants.js';
+import { blockedGraph } from '../office/engine/blockedGraph.js';
 import {
   getIssueBoard,
   isOpenableIssueUrl,
@@ -10,14 +11,30 @@ import {
   issueDetailsLine,
 } from '../office/engine/issueBoard.js';
 import { transport } from '../transport/index.js';
+import { BlockedGraphView } from './BlockedGraphView.js';
 import { Modal } from './ui/Modal.js';
 
 /** The board scrolls inside the modal (not the modal itself), so column titles stay pinned and the
  *  details panel, laid over this fixed-size area, always opens on the visible screen. */
 const BOARD_SCROLL_MAX_HEIGHT = 'calc(100vh - 170px)';
 
-/** The whiteboard's big view: the GitHub board, one column per Status, kept live while open. */
-export function WhiteboardModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+type BoardView = 'board' | 'blocked';
+
+/**
+ * The whiteboard's big view: the GitHub board, one column per Status, kept live while open. Its
+ * Blocked view swaps the columns for the blocker graph; the Blocked column title opens it, and
+ * the mission screen's Blocked count opens the modal straight on it (`initialView`).
+ */
+export function WhiteboardModal({
+  isOpen,
+  onClose,
+  initialView = 'board',
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  initialView?: BoardView;
+}) {
+  const [view, setView] = useState<BoardView>(initialView);
   const [cards, setCards] = useState(getIssueBoard);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sentOptionKey, setSentOptionKey] = useState<string | null>(null);
@@ -28,9 +45,10 @@ export function WhiteboardModal({ isOpen, onClose }: { isOpen: boolean; onClose:
     const read = () => setCards(getIssueBoard());
     read();
     setSelectedId(null);
+    setView(initialView);
     const timer = window.setInterval(read, WHITEBOARD_REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [isOpen]);
+  }, [isOpen, initialView]);
 
   const selected = cards.find((c) => c.id === selectedId) ?? null;
   const openCount = issueBoardShownCount(cards);
@@ -39,15 +57,44 @@ export function WhiteboardModal({ isOpen, onClose }: { isOpen: boolean; onClose:
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Board (${openCount})`}
+      title={
+        view === 'blocked'
+          ? `Blocked (${cards.filter((c) => c.status === 'blocked').length})`
+          : `Board (${openCount})`
+      }
       zIndex={WHITEBOARD_MODAL_Z_INDEX}
       className="min-w-[min(960px,100%)]!"
     >
       <div className="relative" style={{ minHeight: selected ? 'min(70vh, 640px)' : undefined }}>
+        {view === 'blocked' && (
+          <div className="flex flex-col gap-[12px] px-4 pb-4">
+            <div className="flex items-center justify-between gap-[12px]">
+              <span className="text-xs text-text-muted">
+                {blockedGraph(cards).nodes.length > 0 &&
+                  'Blocker \u2192 blocked. Tap an issue for its details.'}
+              </span>
+              <button
+                type="button"
+                data-testid="blocked-graph-back"
+                onClick={() => setView('board')}
+                className="flex-none w-[130px] min-h-[44px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+              >
+                Board
+              </button>
+            </div>
+            <div
+              data-testid="blocked-graph-scroll"
+              className="overflow-auto border-2 border-border bg-bg-dark p-[16px]"
+              style={{ maxHeight: BOARD_SCROLL_MAX_HEIGHT, minHeight: 'min(50vh, 420px)' }}
+            >
+              <BlockedGraphView cards={cards} onSelect={selectCard} />
+            </div>
+          </div>
+        )}
         <div
           data-testid="issue-board"
           onClick={() => setSelectedId(null)}
-          className="flex gap-4 px-4 pb-4 overflow-auto items-start text-text"
+          className={`gap-4 px-4 pb-4 overflow-auto items-start text-text ${view === 'board' ? 'flex' : 'hidden'}`}
           style={{ maxHeight: BOARD_SCROLL_MAX_HEIGHT }}
         >
           {issueBoardColumns(cards).map((column) => (
@@ -60,7 +107,24 @@ export function WhiteboardModal({ isOpen, onClose }: { isOpen: boolean; onClose:
                 data-testid={`issue-board-heading-${column.status}`}
                 className="sticky top-0 z-[1] m-0 mb-2 pt-4 pb-2 bg-bg-dark text-base text-accent-bright"
               >
-                {column.label} <span className="text-text-muted">({column.cards.length})</span>
+                {column.status === 'blocked' ? (
+                  <button
+                    type="button"
+                    data-testid="issue-board-open-blocked-graph"
+                    title="Show what blocks what"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setView('blocked');
+                    }}
+                    className="w-full m-0 p-0 bg-transparent border-0 text-left text-base text-accent-bright underline cursor-pointer"
+                  >
+                    {column.label} <span className="text-text-muted">({column.cards.length})</span>
+                  </button>
+                ) : (
+                  <>
+                    {column.label} <span className="text-text-muted">({column.cards.length})</span>
+                  </>
+                )}
               </h3>
               <ul className="m-0 p-0 list-none">
                 {column.cards.map((card) => (
