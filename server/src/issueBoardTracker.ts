@@ -39,10 +39,11 @@ export type IssueBoardStatus = (typeof ISSUE_BOARD_STATUSES)[number];
  * these labels, so the office and the board agree.
  */
 const FLOW_LABEL_TO_STATUS_IN_PRIORITY_ORDER: ReadonlyArray<[string, IssueBoardStatus]> = [
-  ['decision', 'needs_decision'],
   // Stale issues have no office column: hidden like New, as on the board's Ready/Coding counts.
+  // Stale wins over decision: an outdated issue is not worth answering (as on the board).
   ['status:stale', 'new'],
   ['stale', 'new'],
+  ['decision', 'needs_decision'],
   ['blocked', 'blocked'],
   ['review', 'in_review'],
   ['coding', 'in_progress'],

@@ -42,6 +42,10 @@ describe('boardStatusOfIssue', () => {
     );
     expect(boardStatusOfIssue(issue({ labels: labels('blocked', 'status:stale') }))).toBe('new');
     expect(boardStatusOfIssue(issue({ labels: labels('stale', 'ready') }))).toBe('new');
+    expect(boardStatusOfIssue(issue({ labels: labels('decision', 'stale') }))).toBe('new');
+    expect(boardStatusOfIssue(issue({ labels: labels('decision', 'blocked') }))).toBe(
+      'needs_decision',
+    );
   });
 });
 
