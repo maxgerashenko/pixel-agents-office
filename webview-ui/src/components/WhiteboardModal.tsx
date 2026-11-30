@@ -9,6 +9,7 @@ import {
   issueBoardShownCount,
   issueDetailSections,
   issueDetailsLine,
+  nextIssueCardId,
 } from '../office/engine/issueBoard.js';
 import { transport } from '../transport/index.js';
 import { BlockedGraphView } from './BlockedGraphView.js';
@@ -132,6 +133,7 @@ export function WhiteboardModal({
                     <button
                       type="button"
                       title={card.id}
+                      data-card-id={card.id}
                       onClick={(e) => {
                         e.stopPropagation();
                         selectCard(card.id);
@@ -238,6 +240,22 @@ export function WhiteboardModal({
                 className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
               >
                 X
+              </button>
+              <button
+                type="button"
+                data-testid="issue-details-next"
+                aria-label="Next issue"
+                onClick={() => {
+                  const next = nextIssueCardId(cards, selected.id);
+                  if (!next) return;
+                  selectCard(next);
+                  document
+                    .querySelector(`[data-card-id="${CSS.escape(next)}"]`)
+                    ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }}
+                className="w-[130px] min-h-[44px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+              >
+                Next
               </button>
             </div>
           </div>
