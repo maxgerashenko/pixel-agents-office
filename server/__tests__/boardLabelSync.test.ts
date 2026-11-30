@@ -130,10 +130,10 @@ describe('BoardLabelSync.tick', () => {
 });
 
 describe('boardSyncTickMsFromEnv', () => {
-  it('defaults to 2 minutes and reads the override', () => {
-    expect(boardSyncTickMsFromEnv({})).toBe(120_000);
+  it('defaults to 1 minute and reads the override', () => {
+    expect(boardSyncTickMsFromEnv({})).toBe(60_000);
     expect(boardSyncTickMsFromEnv({ PIXEL_AGENTS_BOARD_SYNC_MINUTES: '4' })).toBe(240_000);
-    expect(boardSyncTickMsFromEnv({ PIXEL_AGENTS_BOARD_SYNC_MINUTES: 'x' })).toBe(120_000);
+    expect(boardSyncTickMsFromEnv({ PIXEL_AGENTS_BOARD_SYNC_MINUTES: 'x' })).toBe(60_000);
   });
 });
 
@@ -157,7 +157,7 @@ describe('BoardLabelSync screen pause', () => {
     const fetchItems = vi.fn(async () => []);
     const sync = new BoardLabelSync({
       mode: 'on',
-      tickMs: 120_000,
+      tickMs: 60_000,
       screenPollMs: 10_000,
       screenState: async () => state,
       fetchItems,
@@ -174,7 +174,7 @@ describe('BoardLabelSync screen pause', () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(fetchItems).toHaveBeenCalledTimes(1);
     expect(logs[1]).toBe('board sync resumed: screen is on');
-    await vi.advanceTimersByTimeAsync(120_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(fetchItems).toHaveBeenCalledTimes(2);
     sync.dispose();
     vi.useRealTimers();

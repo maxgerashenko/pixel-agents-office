@@ -13,7 +13,7 @@ import { LAYOUT_FILE_DIR } from './constants.js';
  */
 
 /** Default tick; override locally with PIXEL_AGENTS_BOARD_SYNC_MINUTES (e.g. 2 or 4). */
-export const BOARD_SYNC_TICK_MS = 2 * 60_000;
+export const BOARD_SYNC_TICK_MS = 60_000;
 export const BOARD_SYNC_MINUTES_ENV = 'PIXEL_AGENTS_BOARD_SYNC_MINUTES';
 
 export function boardSyncTickMsFromEnv(env: NodeJS.ProcessEnv = process.env): number {
