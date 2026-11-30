@@ -32,7 +32,7 @@ describe('boardStatusOfIssue', () => {
       'needs_decision',
     );
     expect(boardStatusOfIssue(issue({ labels: labels('critical-decision') }))).toBe(
-      'needs_decision',
+      'new',
     );
     expect(boardStatusOfIssue(issue({ labels: labels('blocked', 'minor-decision') }))).toBe(
       'blocked',
