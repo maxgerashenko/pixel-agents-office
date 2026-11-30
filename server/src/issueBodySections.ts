@@ -23,6 +23,9 @@ export interface DecisionQuestion {
   options: DecisionOption[];
 }
 
+/** The decision section's headings: the current one first, the old one still read. */
+const DECISION_SECTION_NAMES = ['Open questions', 'Decision needed'];
+
 function escapeForRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 }
@@ -46,13 +49,14 @@ export function sectionsOfIssueBody(body: string | undefined | null): IssueBodyS
     beforeAfter: readSection(text, 'Before / After'),
     doneWhen: readSection(text, 'Done when'),
     blockedBy: readSection(text, 'Blocked by'),
-    decisionNeeded: readSection(text, 'Decision needed'),
+    decisionNeeded:
+      DECISION_SECTION_NAMES.map((name) => readSection(text, name)).find(Boolean) ?? '',
     scope: readSection(text, 'Scope'),
     verify: readSection(text, 'Verify'),
   };
 }
 
-/** Pure: the questions of a `## Decision needed` section, same rules as scripts/decision_tick.py. */
+/** Pure: the questions of a `## Open questions` (or old `## Decision needed`) section, same rules as scripts/decision_tick.py. */
 export function decisionsOfSection(sectionText: string): DecisionQuestion[] {
   const questions: DecisionQuestion[] = [];
   for (const rawLine of sectionText.split('\n')) {
@@ -74,14 +78,19 @@ export function decisionsOfSection(sectionText: string): DecisionQuestion[] {
 /**
  * Pure: the body with option `optionIndex` of question `questionIndex` ticked and that
  * question's other boxes unticked (same question numbering as `decisionsOfSection`).
- * null when the body has no `## Decision needed` section or the indexes do not exist.
+ * null when the body has no decision section or the indexes do not exist.
  */
 export function tickDecisionOption(
   body: string,
   questionIndex: number,
   optionIndex: number,
 ): string | null {
-  const heading = /^## Decision needed[ \t]*$/im.exec(body);
+  const names = DECISION_SECTION_NAMES.map(escapeForRegExp).join('|');
+  const sectionNames = new RegExp(`^## (?:${names})[ \\t]*$`, 'im');
+  const wanted = DECISION_SECTION_NAMES.find((name) => readSection(body, name));
+  const heading = wanted
+    ? new RegExp(`^## ${escapeForRegExp(wanted)}[ \\t]*$`, 'im').exec(body)
+    : sectionNames.exec(body);
   if (!heading) return null;
   const lines = body.split('\n');
   let line = body.slice(0, heading.index).split('\n').length; // first line after the heading

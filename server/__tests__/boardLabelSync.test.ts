@@ -7,8 +7,8 @@ import {
   boardSyncTickMsFromEnv,
   columnOfLabels,
   planLabelChanges,
-  screenStateFromIoreg,
   type ScreenState,
+  screenStateFromIoreg,
 } from '../src/boardLabelSync.js';
 
 const item = (number: number, status: string, labels: string[] = []): BoardItem => ({
