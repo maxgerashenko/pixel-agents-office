@@ -15,7 +15,7 @@ import { furnitureAt } from '../editor/editorActions.js';
 import { buildEditorRenderState } from '../editor/editorRenderState.js';
 import type { EditorState } from '../editor/editorState.js';
 import { startGameLoop } from '../engine/gameLoop.js';
-import { isMissionScreen } from '../engine/missionScreen.js';
+import { isMissionScreen, missionStatusAt } from '../engine/missionScreen.js';
 import type { OfficeState } from '../engine/officeState.js';
 import type {
   DeleteButtonBounds,
@@ -71,7 +71,8 @@ interface OfficeCanvasProps {
    *  focus with tap-again-to-deselect. */
   tapSelectsFirst?: boolean;
   /** A tap on a whiteboard (view mode): App lists the active tasks. */
-  onWhiteboardTap?: () => void;
+  /** A tap on something that shows the board; `blocked` when it landed on the mission screen's Blocked count. */
+  onWhiteboardTap?: (view?: 'blocked') => void;
 }
 
 export function OfficeCanvas({
@@ -675,10 +676,15 @@ export function OfficeCanvas({
       // A whiteboard or mission screen: show the board
       if (onWhiteboardTap) {
         const wbTile = screenToTile(clientX, clientY);
-        const wbType = wbTile
-          ? furnitureAt(officeState.getLayout(), wbTile.col, wbTile.row)?.type
+        const wbItem = wbTile
+          ? furnitureAt(officeState.getLayout(), wbTile.col, wbTile.row)
           : undefined;
-        if (isWhiteboard(wbType) || isMissionScreen(wbType)) {
+        if (isMissionScreen(wbItem?.type)) {
+          const status = missionStatusAt(pos.worldX - (wbItem?.col ?? 0) * TILE_SIZE);
+          onWhiteboardTap(status === 'blocked' ? 'blocked' : undefined);
+          return;
+        }
+        if (isWhiteboard(wbItem?.type)) {
           onWhiteboardTap();
           return;
         }

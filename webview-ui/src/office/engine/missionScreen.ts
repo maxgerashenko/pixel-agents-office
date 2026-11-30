@@ -2,17 +2,20 @@
  * The mission screen: a MISSION_SCREEN item, a floor-standing unit one cell deep, shows how many
  * issues the GitHub board (engine/issueBoard, the same data the sky and the whiteboard read) holds
  * in each of the six statuses that are active work, as six big coloured two-digit counts with
- * the status name under each. A tap on it opens the board, like the whiteboard. Pure and
+ * the status name under each. A tap on it opens the board, like the whiteboard; a tap on the
+ * Blocked count opens the board's Blocked graph. Pure and
  * DOM-free; the renderer draws the counts over the sprite, in the scene's depth order.
  */
 import type { IssueBoardStatus } from '../../../../core/src/messages.js';
 import {
+  MISSION_SCREEN_COLUMN_W,
   MISSION_SCREEN_COUNT_MAX,
   MISSION_SCREEN_DIGIT_H,
   MISSION_SCREEN_DIGIT_SEGMENTS,
   MISSION_SCREEN_DIGIT_STROKE,
   MISSION_SCREEN_DIGIT_W,
   MISSION_SCREEN_FURNITURE_TYPE,
+  MISSION_SCREEN_INNER_X,
 } from '../../constants.js';
 import { ISSUE_BOARD_COLUMNS, type IssueBoardCardView } from './issueBoard.js';
 
@@ -43,6 +46,12 @@ export function missionCounts(cards: IssueBoardCardView[]): number[] {
 export function missionDigits(count: number): string {
   const shown = Math.max(0, Math.min(MISSION_SCREEN_COUNT_MAX, Math.floor(count)));
   return String(shown).padStart(2, '0');
+}
+
+/** The status whose count sits under a tap, from the tap's x inside the sprite (sprite pixels); null on the frame. */
+export function missionStatusAt(spriteX: number): IssueBoardStatus | null {
+  const column = Math.floor((spriteX - MISSION_SCREEN_INNER_X) / MISSION_SCREEN_COLUMN_W);
+  return MISSION_SCREEN_COLUMNS[column]?.status ?? null;
 }
 
 /** True when the furniture a tap landed on is a mission screen. */

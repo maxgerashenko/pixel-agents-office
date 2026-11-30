@@ -27,6 +27,7 @@ import {
   MISSION_SCREEN_COLUMNS,
   missionCounts,
   missionDigits,
+  missionStatusAt,
 } from '../src/office/engine/missionScreen.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
 import {
@@ -206,4 +207,19 @@ test('a chair facing the mission screen is not a work seat, even from the Tech t
   };
   const os = new OfficeState(layout);
   assert.equal(os.isWorkSeat('chair'), false);
+});
+
+test('a tap on the screen maps to the status whose count is under it; the frame maps to none', () => {
+  assert.equal(missionStatusAt(0), null);
+  assert.equal(missionStatusAt(MISSION_SCREEN_INNER_X), 'ready');
+  const blocked = MISSION_SCREEN_COLUMNS.findIndex((c) => c.status === 'blocked');
+  assert.equal(blocked, MISSION_SCREEN_COLUMNS.length - 1);
+  assert.equal(
+    missionStatusAt(MISSION_SCREEN_INNER_X + blocked * MISSION_SCREEN_COLUMN_W + 1),
+    'blocked',
+  );
+  assert.equal(
+    missionStatusAt(MISSION_SCREEN_INNER_X + (blocked + 1) * MISSION_SCREEN_COLUMN_W),
+    null,
+  );
 });
