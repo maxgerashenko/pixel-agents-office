@@ -13,7 +13,7 @@ import { LAYOUT_FILE_DIR } from './constants.js';
  */
 
 /** Default tick; override locally with PIXEL_AGENTS_BOARD_SYNC_MINUTES (e.g. 2 or 4). */
-export const BOARD_SYNC_TICK_MS = 2 * 60_000;
+export const BOARD_SYNC_TICK_MS = 60_000;
 export const BOARD_SYNC_MINUTES_ENV = 'PIXEL_AGENTS_BOARD_SYNC_MINUTES';
 
 export function boardSyncTickMsFromEnv(env: NodeJS.ProcessEnv = process.env): number {
@@ -26,6 +26,11 @@ export const BOARD_SYNC_ENV = 'PIXEL_AGENTS_BOARD_SYNC';
 export const BOARD_SYNC_STATE_FILE = 'board-sync-state.json';
 export const BOARD_SYNC_HEARTBEAT_FILE = 'board-sync-heartbeat.json';
 const GH_TIMEOUT_MS = 30_000;
+/** While paused, how often the screen is looked at to resume the moment it is on again. */
+export const BOARD_SYNC_SCREEN_POLL_MS = 10_000;
+const SCREEN_PROBE_TIMEOUT_MS = 5_000;
+/** IODisplayWrangler's CurrentPowerState when the display is fully on (lower = dim or off). */
+const DISPLAY_FULLY_ON_STATE = 4;
 
 export type BoardSyncMode = 'off' | 'dry-run' | 'on';
 
@@ -124,6 +129,35 @@ export function planLabelChanges(
     });
   }
   return changes;
+}
+
+export type ScreenState = 'awake' | 'locked' | 'display-off';
+
+/** Pure: the screen state from `ioreg -n Root -d1` (lock) and `ioreg -r -n IODisplayWrangler` (display). */
+export function screenStateFromIoreg(rootOut: string, wranglerOut: string): ScreenState {
+  if (/"CGSSessionScreenIsLocked"\s*=\s*(Yes|true|1)/i.test(rootOut)) return 'locked';
+  const power = /"CurrentPowerState"\s*=\s*(\d+)/.exec(wranglerOut);
+  // An unreadable display state counts as awake, so the sync never stops silently on a new macOS.
+  if (power && Number(power[1]) < DISPLAY_FULLY_ON_STATE) return 'display-off';
+  return 'awake';
+}
+
+function run(cmd: string, args: string[]): Promise<string> {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { timeout: SCREEN_PROBE_TIMEOUT_MS }, (err, stdout) =>
+      resolve(err ? '' : stdout),
+    );
+  });
+}
+
+/** macOS only, no permissions needed. Anywhere else (or on any error) the screen counts as awake. */
+export async function probeScreenState(): Promise<ScreenState> {
+  if (process.platform !== 'darwin') return 'awake';
+  const [root, wrangler] = await Promise.all([
+    run('/usr/sbin/ioreg', ['-n', 'Root', '-d1']),
+    run('/usr/sbin/ioreg', ['-r', '-n', 'IODisplayWrangler']),
+  ]);
+  return screenStateFromIoreg(root, wrangler);
 }
 
 export interface BoardSyncHeartbeat {
@@ -268,12 +302,16 @@ export interface BoardLabelSyncOptions {
   saveLastSeen?: (seen: Record<string, string>) => void;
   writeHeartbeat?: (hb: BoardSyncHeartbeat) => void;
   log?: (message: string) => void;
+  /** Lock / display state; the scheduled tick is skipped unless it is `awake`. */
+  screenState?: () => Promise<ScreenState>;
+  screenPollMs?: number;
 }
 
 /** Runs one tick every `tickMs`, whether or not a page is open. Does nothing in mode `off`. */
 export class BoardLabelSync {
   private timer: NodeJS.Timeout | null = null;
   private inFlight = false;
+  private paused = false;
   private disposed = false;
   private readonly opts: Required<BoardLabelSyncOptions>;
 
@@ -293,12 +331,43 @@ export class BoardLabelSync {
       writeHeartbeat:
         opts.writeHeartbeat ?? ((hb) => writeJsonAtomic(BOARD_SYNC_HEARTBEAT_FILE, hb)),
       log: opts.log ?? ((m) => console.log(`[Pixel Agents] ${m}`)),
+      screenState: opts.screenState ?? probeScreenState,
+      screenPollMs: opts.screenPollMs ?? BOARD_SYNC_SCREEN_POLL_MS,
     };
   }
 
   start(): void {
     if (this.opts.mode === 'off' || this.disposed) return;
-    void this.tick().finally(() => this.schedule());
+    void this.scheduledTick();
+  }
+
+  /**
+   * One scheduled run: skipped while the screen is locked or the display is off, in which case the
+   * screen is watched every few seconds and a sync runs right away once it is on again.
+   */
+  private async scheduledTick(): Promise<void> {
+    if (this.disposed) return;
+    let state: ScreenState = 'awake';
+    try {
+      state = await this.opts.screenState();
+    } catch {
+      // An unreadable screen state never stops the sync.
+    }
+    if (state !== 'awake') {
+      if (!this.paused) {
+        this.paused = true;
+        this.opts.log(`board sync paused: ${state === 'locked' ? 'screen locked' : 'display off'}`);
+      }
+      if (this.disposed) return;
+      this.timer = setTimeout(() => void this.scheduledTick(), this.opts.screenPollMs);
+      return;
+    }
+    if (this.paused) {
+      this.paused = false;
+      this.opts.log('board sync resumed: screen is on');
+    }
+    await this.tick();
+    this.schedule();
   }
 
   dispose(): void {
@@ -309,10 +378,7 @@ export class BoardLabelSync {
 
   private schedule(): void {
     if (this.disposed) return;
-    this.timer = setTimeout(
-      () => void this.tick().finally(() => this.schedule()),
-      this.opts.tickMs,
-    );
+    this.timer = setTimeout(() => void this.scheduledTick(), this.opts.tickMs);
   }
 
   async tick(): Promise<BoardSyncHeartbeat | null> {
