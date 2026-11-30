@@ -15,6 +15,7 @@ import {
   issueBoardColumns,
   issueDetailSections,
   issueDetailsLine,
+  nextIssueCardId,
   setIssueBoard,
 } from '../src/office/engine/issueBoard.js';
 
@@ -120,4 +121,14 @@ test('detail sections add Blocked by (not when none), Scope and Verify (collapse
   );
   const none = { ...full, details: { ...full.details, blockedBy: 'none' } };
   assert.ok(!issueDetailSections(none).some((s) => s.label === 'Blocked by'));
+});
+
+test('Next walks the board column by column, wraps at the end, and copes with no board', () => {
+  const cards = [card(5, 'blocked'), card(1, 'ready'), card(3, 'in_progress'), card(2, 'ready')];
+  assert.equal(nextIssueCardId(cards, 'o/r#1'), 'o/r#2');
+  assert.equal(nextIssueCardId(cards, 'o/r#2'), 'o/r#3');
+  assert.equal(nextIssueCardId(cards, 'o/r#3'), 'o/r#5');
+  assert.equal(nextIssueCardId(cards, 'o/r#5'), 'o/r#1');
+  assert.equal(nextIssueCardId(cards, 'gone'), 'o/r#1');
+  assert.equal(nextIssueCardId([], 'o/r#1'), null);
 });
