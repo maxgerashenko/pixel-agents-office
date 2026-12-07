@@ -1163,8 +1163,6 @@ export const SKY_AIRFIELD_TWIN_GAP = 3;
 export const SKY_AIRFIELD_CONTROLS_RESERVE_CSS_PX = 56;
 /** Gap between the airfield and the right edge of the sky. */
 export const SKY_AIRFIELD_MARGIN = 3;
-/** Gap between the village and the airfield. */
-export const SKY_AIRFIELD_VILLAGE_GAP = 8;
 /** Orbits lift to this far above the airfield, easing in over `SKY_AIRFIELD_LIFT_BLEND` before it. */
 export const SKY_AIRFIELD_CLEARANCE = 5;
 export const SKY_AIRFIELD_LIFT_BLEND = 60;
