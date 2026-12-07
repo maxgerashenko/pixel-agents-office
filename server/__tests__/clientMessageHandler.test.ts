@@ -199,6 +199,34 @@ describe('clientMessageHandler: areas + carpet wire ordering', () => {
     });
   });
 
+  // ── setShowHoneypotStatus ────────────────────────────────────
+
+  describe('setShowHoneypotStatus', () => {
+    it('is off by default, persists the toggle, and reaches the next settingsLoaded', () => {
+      const adapter = store.getAdapter()!;
+      handleClientMessage({ type: 'webviewReady' }, (m) => sent.push(m), ctx);
+      const first = sent.find((m) => m.type === 'settingsLoaded');
+      expect(first?.showHoneypotStatus).toBe(false);
+
+      handleClientMessage(
+        { type: 'setShowHoneypotStatus', enabled: true },
+        (m) => sent.push(m),
+        ctx,
+      );
+      expect(adapter.getSetting('pixel-agents.showHoneypotStatus', false)).toBe(true);
+      sent.length = 0;
+      handleClientMessage({ type: 'webviewReady' }, (m) => sent.push(m), ctx);
+      expect(sent.find((m) => m.type === 'settingsLoaded')?.showHoneypotStatus).toBe(true);
+
+      handleClientMessage(
+        { type: 'setShowHoneypotStatus', enabled: false },
+        (m) => sent.push(m),
+        ctx,
+      );
+      expect(adapter.getSetting('pixel-agents.showHoneypotStatus', true)).toBe(false);
+    });
+  });
+
   // ── hooksStatus (actual install state, not the hooksEnabled setting) ──
 
   describe('hooksStatus', () => {

@@ -99,6 +99,7 @@ const KEY_GHOST_HEADLESS_AGENTS = 'pixel-agents.ghostHeadlessAgents';
 const KEY_WATCH_ALL_SESSIONS = 'pixel-agents.watchAllSessions';
 const KEY_HOOKS_INFO_SHOWN = 'pixel-agents.hooksInfoShown';
 const KEY_SHOW_AREAS = 'pixel-agents.showAreas';
+const KEY_SHOW_HONEYPOT_STATUS = 'pixel-agents.showHoneypotStatus';
 const KEY_BYPASS_PERMISSIONS = 'pixel-agents.bypassPermissions';
 const KEY_SHOW_HOST_DIRECTORIES = 'pixel-agents.showHostDirectories';
 
@@ -335,6 +336,11 @@ export function handleClientMessage(
     case 'setShowAreas': {
       const enabled = msg.enabled as boolean;
       adapter?.setSetting(KEY_SHOW_AREAS, enabled);
+      break;
+    }
+
+    case 'setShowHoneypotStatus': {
+      adapter?.setSetting(KEY_SHOW_HONEYPOT_STATUS, msg.enabled as boolean);
       break;
     }
 
@@ -709,6 +715,7 @@ function settingsSnapshot(adapter: StateAdapter | undefined) {
     hooksInfoShown: adapter?.getSetting(KEY_HOOKS_INFO_SHOWN, false) ?? false,
     externalAssetDirectories: readConfig().externalAssetDirectories,
     showAreas: adapter?.getSetting(KEY_SHOW_AREAS, false) ?? false,
+    showHoneypotStatus: adapter?.getSetting(KEY_SHOW_HONEYPOT_STATUS, false) ?? false,
     bypassPermissions: adapter?.getSetting(KEY_BYPASS_PERMISSIONS, false) ?? false,
     showHostDirectories: adapter?.getSetting(KEY_SHOW_HOST_DIRECTORIES, false) ?? false,
   } as const;
@@ -750,6 +757,7 @@ function refuseReadOnly(
     case 'setGhostHeadlessAgents':
     case 'setWatchAllSessions':
     case 'setShowAreas':
+    case 'setShowHoneypotStatus':
     case 'setBypassPermissions':
     case 'setShowHostDirectories':
       send(settingsSnapshot(ctx.store.getAdapter()));

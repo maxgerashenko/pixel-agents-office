@@ -154,6 +154,9 @@ interface ExtensionMessageState {
   setAreaMappings: (m: Record<string, string[]>) => void;
   showAreas: boolean;
   setShowAreas: (v: boolean) => void;
+  /** The honeypot status label is drawn (Settings; hidden by default). */
+  showHoneypotStatus: boolean;
+  setShowHoneypotStatus: (v: boolean) => void;
   /** Persisted permission posture for this host; the host applies it at launch. */
   bypassPermissions: boolean;
   setBypassPermissions: (v: boolean) => void;
@@ -230,6 +233,7 @@ export function useExtensionMessages(
   const consentRequest = consentQueue[0] ?? null;
   const [areaMappings, setAreaMappings] = useState<Record<string, string[]>>({});
   const [showAreas, setShowAreas] = useState(false);
+  const [showHoneypotStatus, setShowHoneypotStatus] = useState(false);
   const [bypassPermissions, setBypassPermissions] = useState(false);
   const [usage, setUsage] = useState<Record<string, UsageView>>({});
   const [showHostDirectories, setShowHostDirectories] = useState(false);
@@ -796,6 +800,9 @@ export function useExtensionMessages(
         if (typeof msg.hooksInfoShown === 'boolean') {
           setHooksInfoShown(msg.hooksInfoShown as boolean);
         }
+        if (typeof msg.showHoneypotStatus === 'boolean') {
+          setShowHoneypotStatus(msg.showHoneypotStatus as boolean);
+        }
         if (typeof msg.showAreas === 'boolean') {
           setShowAreas(msg.showAreas as boolean);
         }
@@ -981,6 +988,8 @@ export function useExtensionMessages(
     setAreaMappings,
     showAreas,
     setShowAreas,
+    showHoneypotStatus,
+    setShowHoneypotStatus,
     bypassPermissions,
     setBypassPermissions,
     usage,
