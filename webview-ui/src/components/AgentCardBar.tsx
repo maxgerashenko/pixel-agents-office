@@ -4,7 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CARD_ROW_REORDER_MS } from '../constants.js';
 import type { AgentAppearance, TabStatus } from './AgentCard.js';
 import { AgentCard } from './AgentCard.js';
-import { activeFirstOrder, cardVariant, isActiveCardStatus, sameOrder } from './cardBar.js';
+import {
+  activeFirstOrder,
+  agentsNeedingYou,
+  cardVariant,
+  isActiveCardStatus,
+  sameOrder,
+} from './cardBar.js';
 
 interface AgentCardBarProps {
   /** Agents to show, in creation order (the row reorders them, see below). */
@@ -56,6 +62,8 @@ export function AgentCardBar({
   onClose,
 }: AgentCardBarProps) {
   const [order, setOrder] = useState<number[]>(agentIds);
+  // Filter: only the agents with an open permission prompt (the pink / purple flashing cards).
+  const [onlyNeedsYou, setOnlyNeedsYou] = useState(false);
   const wasActiveRef = useRef<Set<number>>(new Set());
   const nodesRef = useRef<Map<number, HTMLDivElement>>(new Map());
   // Card positions measured just before a reorder: the FLIP "first" frame.
@@ -111,7 +119,11 @@ export function AgentCardBar({
 
   // Until the effect has merged a newly added agent into `order`, show it at
   // the end rather than dropping it for a frame.
-  const shown = activeFirstOrder(order, agentIds, []);
+  const ordered = activeFirstOrder(order, agentIds, []);
+  const needing = new Set(agentsNeedingYou(agentIds, statusFor));
+  // The filter hides itself when nobody needs you, so it can never leave an empty bar.
+  const filtering = onlyNeedsYou && needing.size > 0;
+  const shown = filtering ? ordered.filter((id) => needing.has(id)) : ordered;
 
   return (
     <div
@@ -119,6 +131,18 @@ export function AgentCardBar({
       className="relative z-20 shrink-0 flex items-start gap-4 px-8 py-4 overflow-x-auto overflow-y-hidden bg-bg border-b-2 border-border"
       onWheel={handleWheel}
     >
+      {needing.size > 0 && (
+        <button
+          type="button"
+          data-needs-you-filter
+          aria-pressed={filtering}
+          title={filtering ? 'Show all agents' : 'Show only agents that need you'}
+          className={`shrink-0 self-center px-6 py-2 border-2 border-border cursor-pointer needs-you-card ${filtering ? 'bg-active-bg' : 'bg-bg'}`}
+          onClick={() => setOnlyNeedsYou((on) => !on)}
+        >
+          {filtering ? `Needs you ${needing.size} · show all` : `Needs you ${needing.size}`}
+        </button>
+      )}
       {shown.map((agentId) => (
         <div
           key={agentId}
