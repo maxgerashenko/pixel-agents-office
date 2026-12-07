@@ -147,7 +147,14 @@ reload() {
   backup
   cp "$PLIST" "$PLIST.bak-$(date +%Y%m%d-%H%M%S)"
   "$@"
-  if loaded; then launchctl bootout "$DOMAIN/$LABEL"; fi
+  if loaded; then
+    launchctl bootout "$DOMAIN/$LABEL"
+    # bootout returns before the job is gone, and bootstrap fails (error 5) until it is
+    for _ in $(seq 1 40); do
+      loaded || break
+      sleep 0.5
+    done
+  fi
   launchctl enable "$DOMAIN/$LABEL"
   launchctl bootstrap "$DOMAIN" "$PLIST"
   wait_healthy
