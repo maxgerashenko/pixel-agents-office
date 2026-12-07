@@ -76,6 +76,7 @@ export type ClientMessage =
   | RemoveExternalAssetDirectory
   | SaveAreaMappings
   | SetShowAreas
+  | SetShowHoneypotStatus
   | SetBypassPermissions
   | SetShowHostDirectories
   | SaveDirectory
@@ -423,6 +424,7 @@ export interface SettingsLoaded {
   hooksInfoShown: boolean;
   externalAssetDirectories: string[];
   showAreas: boolean;
+  showHoneypotStatus?: boolean;
   bypassPermissions: boolean;
   showHostDirectories: boolean;
 }
@@ -613,6 +615,11 @@ export interface SaveAreaMappings {
 
 export interface SetShowAreas {
   type: 'setShowAreas';
+  enabled: boolean;
+}
+
+export interface SetShowHoneypotStatus {
+  type: 'setShowHoneypotStatus';
   enabled: boolean;
 }
 

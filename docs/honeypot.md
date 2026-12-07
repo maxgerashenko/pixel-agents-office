@@ -33,7 +33,8 @@ would teach you to ignore the fire.
   one. All grey: the honeypot is off.
 - **Counter.** The rightmost house shows the number of alarms, `000` to `999`,
   since the office started.
-- **Label.** Nothing until the first hit. Plain hits: a dim `HONEYPOT · N hits`.
+- **Label.** Hidden by default: tick **Show Honeypot Status** in Settings to see it (saved on the
+  office, standalone only). Even then, nothing until the first hit. Plain hits: a dim `HONEYPOT · N hits`.
   An alarm: red, blinking `HONEYPOT ATTACK` with the request that raised it.
 - **Fire.** After an alarm it starts on the rightmost roof and moves one roof
   left every 3 seconds, the next roof lighting while the last dies down: 10
