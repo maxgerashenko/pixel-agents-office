@@ -9,6 +9,7 @@ import { ConnectionIndicator } from './components/ConnectionIndicator.js';
 import { DebugView } from './components/DebugView.js';
 import { DirectoryModal } from './components/DirectoryModal.js';
 import { EditActionBar } from './components/EditActionBar.js';
+import { HoneypotLabel } from './components/HoneypotLabel.js';
 import { IntroBubble } from './components/IntroBubble.js';
 import { MergeCelebration } from './components/MergeCelebration.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
@@ -954,6 +955,7 @@ function App() {
       )}
 
       <ConnectionIndicator />
+      <HoneypotLabel />
     </div>
   );
 

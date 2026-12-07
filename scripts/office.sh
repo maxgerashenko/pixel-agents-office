@@ -8,6 +8,10 @@
 #   scripts/office.sh restart   Back up, then restart it
 #   scripts/office.sh update    Back up, pull + build the fork, then restart it
 #   scripts/office.sh backup    Copy ~/.pixel-agents to ~/.pixel-agents.bak-<stamp>
+#   scripts/office.sh services [status|on|off]
+#                               The background services that run inside the office, as one
+#                               set: the GitHub board sync and the honeypot. on/off writes
+#                               their switches into the launchd job and reloads it.
 #
 # Never prints the server token.
 
@@ -19,6 +23,9 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 STATE="$HOME/.pixel-agents"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PORT=3100
+# The decoy server's port (loopback only). Point a tunnel hostname at it to make it public.
+HONEYPOT_PORT=3101
+PLISTBUDDY=/usr/libexec/PlistBuddy
 
 loaded() { launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1; }
 
@@ -108,6 +115,68 @@ update() {
   restart
 }
 
+# ── Services: switches in the job's EnvironmentVariables ─────────────────────
+
+plist_env() { "$PLISTBUDDY" -c "Print :EnvironmentVariables:$1" "$PLIST" 2>/dev/null || true; }
+
+set_plist_env() {
+  "$PLISTBUDDY" -c "Set :EnvironmentVariables:$1 $2" "$PLIST" 2>/dev/null ||
+    "$PLISTBUDDY" -c "Add :EnvironmentVariables:$1 string $2" "$PLIST"
+}
+
+unset_plist_env() { "$PLISTBUDDY" -c "Delete :EnvironmentVariables:$1" "$PLIST" 2>/dev/null || true; }
+
+services_status() {
+  local sync port
+  sync="$(plist_env PIXEL_AGENTS_BOARD_SYNC)"
+  port="$(plist_env PIXEL_AGENTS_HONEYPOT_PORT)"
+  echo "board sync: ${sync:-off}"
+  if [ -z "$port" ]; then
+    echo "honeypot: off"
+  elif nc -z 127.0.0.1 "$port" 2>/dev/null; then
+    # a bare connect sends no request, so this check is not counted as a hit
+    echo "honeypot: on, decoy listening on 127.0.0.1:$port"
+  else
+    echo "honeypot: on in the job, but nothing listens on 127.0.0.1:$port (restart needed?)"
+  fi
+}
+
+# launchd reads the plist only when the job is loaded, so a changed switch needs a reload.
+reload() {
+  refuse_stray
+  backup
+  cp "$PLIST" "$PLIST.bak-$(date +%Y%m%d-%H%M%S)"
+  "$@"
+  if loaded; then launchctl bootout "$DOMAIN/$LABEL"; fi
+  launchctl enable "$DOMAIN/$LABEL"
+  launchctl bootstrap "$DOMAIN" "$PLIST"
+  wait_healthy
+  status
+  services_status
+}
+
+services_on() {
+  set_plist_env PIXEL_AGENTS_BOARD_SYNC on
+  set_plist_env PIXEL_AGENTS_HONEYPOT_PORT "$HONEYPOT_PORT"
+}
+
+services_off() {
+  unset_plist_env PIXEL_AGENTS_BOARD_SYNC
+  unset_plist_env PIXEL_AGENTS_HONEYPOT_PORT
+}
+
+services() {
+  case "${1:-status}" in
+    status) services_status ;;
+    on) reload services_on ;;
+    off) reload services_off ;;
+    *)
+      echo "Usage: scripts/office.sh services [status | on | off]" >&2
+      exit 2
+      ;;
+  esac
+}
+
 case "${1:-}" in
   status) status ;;
   on) on ;;
@@ -115,8 +184,9 @@ case "${1:-}" in
   restart) restart ;;
   update) update ;;
   backup) backup ;;
+  services) services "${2:-}" ;;
   *)
-    echo "Usage: scripts/office.sh status | on | off | restart | update | backup" >&2
+    echo "Usage: scripts/office.sh status | on | off | restart | update | backup | services [status|on|off]" >&2
     exit 2
     ;;
 esac

@@ -204,6 +204,29 @@ export const TASKS_POLL_ENV = 'PIXEL_AGENTS_TASKS_POLL';
 // ── Issue board (the whiteboard's big view: one column per board Status) ──────
 /** How often GitHub is asked for issues while a page is open. */
 export const ISSUE_BOARD_POLL_INTERVAL_MS = 60_000;
+
+/** Env var that turns the honeypot on: the port its decoy server listens on (unset = off). */
+export const HONEYPOT_PORT_ENV = 'PIXEL_AGENTS_HONEYPOT_PORT';
+/** Loopback only: a tunnel hostname pointed at this port is what makes the decoy public. */
+export const HONEYPOT_BIND_HOST = '127.0.0.1';
+/** Newest hits kept and sent. */
+export const HONEYPOT_RECENT_MAX = 8;
+/** Longest method, path or address kept from a request. */
+export const HONEYPOT_FIELD_MAX_CHARS = 120;
+/** One source with this many hits inside the window is an alarm (the village burns); fewer is
+ *  scanner noise and only moves the counter. */
+export const HONEYPOT_ALARM_HITS = 5;
+export const HONEYPOT_ALARM_WINDOW_MS = 60_000;
+/** Sources remembered for the alarm rule; the oldest is forgotten past this. */
+export const HONEYPOT_SOURCES_MAX = 500;
+/** Every hit is appended here, under ~/.pixel-agents; past the size cap it becomes `.1`. */
+export const HONEYPOT_LOG_FILE = 'honeypot.log';
+export const HONEYPOT_LOG_MAX_BYTES = 1_000_000;
+/** Where the real app reports the requests its own guard refused (Bearer-authenticated). */
+export const HONEYPOT_API_PATH = '/api/honeypot';
+export const MAX_HONEYPOT_BODY_SIZE = 4096;
+/** A probe that stalls this long is dropped. */
+export const HONEYPOT_REQUEST_TIMEOUT_MS = 10_000;
 export const ISSUE_BOARD_POLL_TIMEOUT_MS = 20_000;
 /** A closed issue stays in the Done column this long. */
 export const ISSUE_BOARD_DONE_LINGER_MS = 7 * 24 * 60 * 60_000;

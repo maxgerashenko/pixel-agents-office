@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { diffAreaRenames, renameAreaInMappings } from '../../../core/src/areaRenames.js';
-import type { HooksConsentRequest } from '../../../core/src/messages.js';
+import type { HoneypotUpdate, HooksConsentRequest } from '../../../core/src/messages.js';
 import type { UsageView } from '../components/usageView.js';
 import { asUsageWindow } from '../components/usageView.js';
 import { playDoneSound, playPermissionSound, setSoundEnabled } from '../notificationSound.js';
 import { type CloudSessionView, syncCloudSessions } from '../office/engine/cloudAgents.js';
 import type { ExistingAgentMeta, PendingAgent } from '../office/engine/existingAgents.js';
 import { reconcileExistingAgents } from '../office/engine/existingAgents.js';
+import { setHoneypot } from '../office/engine/honeypot.js';
 import {
   getIssueBoard,
   type IssueBoardCardView,
@@ -822,6 +823,16 @@ export function useExtensionMessages(
         if (Array.isArray(msg.issues)) {
           setIssueBoard(msg.issues as IssueBoardCardView[]);
           setSkyTasks(skyTasksFromBoard(getIssueBoard()));
+        }
+      } else if (msg.type === 'honeypotUpdate') {
+        if (
+          typeof msg.active === 'boolean' &&
+          typeof msg.hits === 'number' &&
+          typeof msg.alarms === 'number' &&
+          typeof msg.sinceLastAlarmMs === 'number' &&
+          Array.isArray(msg.recent)
+        ) {
+          setHoneypot(msg as unknown as HoneypotUpdate);
         }
       } else if (msg.type === 'usageUpdate') {
         if (typeof msg.providerId === 'string') {

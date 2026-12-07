@@ -109,6 +109,8 @@ components:
         - $ref: '#/components/schemas/CloudSessionsUpdate'
         # Issue board (the whiteboard's big view)
         - $ref: '#/components/schemas/IssueBoardUpdate'
+        # Honeypot (red label + the village house on fire)
+        - $ref: '#/components/schemas/HoneypotUpdate'
         # Layout
         - $ref: '#/components/schemas/LayoutLoaded'
         # Assets
@@ -625,6 +627,63 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/IssueBoardCard'
+
+    HoneypotUpdate:
+      description: |
+        Probes against the public app: requests to the decoy server
+        (PIXEL_AGENTS_HONEYPOT_PORT) and requests the real app's own guard
+        refused and reported to POST /api/honeypot. `hits` counts them all;
+        `alarms` counts the ones that matter (a hit the app marked targeted,
+        or several from one source inside a minute), and only an alarm sets
+        the village on fire. Sent on every hit and during the connect
+        handshake. `sinceLastAlarmMs` is an age, not a timestamp, so a
+        browser on another clock still burns for the right length of time.
+        Display data, so read-only clients get it too.
+      type: object
+      additionalProperties: false
+      required: [type, active, hits, alarms, sinceLastAlarmMs, recent]
+      properties:
+        type:
+          const: honeypotUpdate
+        active:
+          type: boolean
+          description: |
+            True while the decoy server is listening. The village's windows
+            are lit only then, so a dark village says the honeypot is off.
+        hits:
+          type: integer
+        alarms:
+          type: integer
+        sinceLastAlarmMs:
+          type: integer
+          description: Milliseconds since the newest alarm; 0 when there is none yet.
+        recent:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/HoneypotHit'
+
+    HoneypotHit:
+      type: object
+      additionalProperties: false
+      required: [method, path, source, origin, alarm, ageMs]
+      properties:
+        method:
+          type: string
+        path:
+          type: string
+          description: Request path, truncated and stripped of control characters.
+        source:
+          type: string
+          description: Client address (the tunnel's forwarded address when present).
+        origin:
+          type: string
+          description: decoy = a request to the decoy server; app = one the real app refused.
+          enum: [decoy, app]
+        alarm:
+          type: boolean
+        ageMs:
+          type: integer
 
     IssueBoardCard:
       type: object
