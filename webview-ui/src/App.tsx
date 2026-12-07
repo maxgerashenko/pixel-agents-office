@@ -147,6 +147,8 @@ function App() {
     setAreaMappings,
     showAreas,
     setShowAreas,
+    showHoneypotStatus,
+    setShowHoneypotStatus,
     bypassPermissions,
     setBypassPermissions,
     showHostDirectories,
@@ -314,6 +316,13 @@ function App() {
 
   // Toggle global Show Areas — persisted via setShowAreas message; runs server-
   // side through configPersistence.
+  // Show honeypot status: hidden by default, persisted via setShowHoneypotStatus.
+  const onToggleShowHoneypotStatus = useCallback(() => {
+    const next = !showHoneypotStatus;
+    setShowHoneypotStatus(next);
+    transport.send({ type: 'setShowHoneypotStatus', enabled: next });
+  }, [showHoneypotStatus, setShowHoneypotStatus]);
+
   const onToggleShowAreas = useCallback(() => {
     const next = !showAreas;
     setShowAreas(next);
@@ -955,7 +964,7 @@ function App() {
       )}
 
       <ConnectionIndicator />
-      <HoneypotLabel />
+      {showHoneypotStatus && <HoneypotLabel />}
     </div>
   );
 
@@ -1159,6 +1168,8 @@ function App() {
         }}
         showAreas={showAreas}
         onToggleShowAreas={onToggleShowAreas}
+        showHoneypotStatus={showHoneypotStatus}
+        onToggleShowHoneypotStatus={onToggleShowHoneypotStatus}
         showAreasAvailable={areasAvailable}
         bypassPermissions={bypassPermissions}
         onToggleBypassPermissions={() => {

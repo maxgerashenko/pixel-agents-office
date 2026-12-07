@@ -163,6 +163,7 @@ components:
         - $ref: '#/components/schemas/RemoveExternalAssetDirectory'
         - $ref: '#/components/schemas/SaveAreaMappings'
         - $ref: '#/components/schemas/SetShowAreas'
+        - $ref: '#/components/schemas/SetShowHoneypotStatus'
         - $ref: '#/components/schemas/SetBypassPermissions'
         - $ref: '#/components/schemas/SetShowHostDirectories'
         - $ref: '#/components/schemas/SaveDirectory'
@@ -984,6 +985,11 @@ components:
             type: string
         showAreas:
           type: boolean
+        showHoneypotStatus:
+          type: boolean
+          description: >-
+            Whether the honeypot's status label is drawn. Standalone only, so
+            optional: the VS Code host never sends it. Off by default.
         bypassPermissions:
           type: boolean
           description: >-
@@ -1607,6 +1613,17 @@ components:
       properties:
         type:
           const: setShowAreas
+        enabled:
+          type: boolean
+
+    SetShowHoneypotStatus:
+      description: Show or hide the honeypot's status label (hidden by default; standalone only).
+      type: object
+      additionalProperties: false
+      required: [type, enabled]
+      properties:
+        type:
+          const: setShowHoneypotStatus
         enabled:
           type: boolean
 

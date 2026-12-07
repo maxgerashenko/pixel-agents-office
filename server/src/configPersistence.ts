@@ -12,6 +12,7 @@ export interface AdapterSettings {
   watchAllSessions: boolean;
   hooksInfoShown: boolean;
   showAreas: boolean;
+  showHoneypotStatus: boolean;
   areaMappings: Record<string, string[]>;
   /** Permission posture for every launch on this host (the CLI's skip-permissions flag). */
   bypassPermissions: boolean;
@@ -32,6 +33,7 @@ export const ADAPTER_SETTING_KEYS = [
   'watchAllSessions',
   'hooksInfoShown',
   'showAreas',
+  'showHoneypotStatus',
   'areaMappings',
   'bypassPermissions',
   'showHostDirectories',
@@ -81,6 +83,7 @@ const DEFAULT_ADAPTER_SETTINGS: AdapterSettings = {
   watchAllSessions: false,
   hooksInfoShown: false,
   showAreas: false,
+  showHoneypotStatus: false,
   areaMappings: {},
   bypassPermissions: false,
   showHostDirectories: false,
@@ -188,6 +191,10 @@ function parseAdapterSettings(raw: unknown): AdapterSettings {
         : DEFAULT_ADAPTER_SETTINGS.hooksInfoShown,
     showAreas:
       typeof obj.showAreas === 'boolean' ? obj.showAreas : DEFAULT_ADAPTER_SETTINGS.showAreas,
+    showHoneypotStatus:
+      typeof obj.showHoneypotStatus === 'boolean'
+        ? obj.showHoneypotStatus
+        : DEFAULT_ADAPTER_SETTINGS.showHoneypotStatus,
     areaMappings: parseAreaMappings(obj.areaMappings),
     bypassPermissions:
       typeof obj.bypassPermissions === 'boolean'

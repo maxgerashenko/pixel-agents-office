@@ -32,6 +32,9 @@ interface SettingsModalProps {
   /** Whether the areas overlay is rendered outside of the Areas edit tool. */
   showAreas: boolean;
   onToggleShowAreas: () => void;
+  /** Whether the honeypot's status label is drawn (standalone only; hidden by default). */
+  showHoneypotStatus: boolean;
+  onToggleShowHoneypotStatus: () => void;
   /** Hide the Show Areas checkbox entirely when areas are unavailable. */
   showAreasAvailable: boolean;
   /** Permission posture applied by the host to every launch from this office. */
@@ -92,6 +95,8 @@ export function SettingsModal({
   onToggleHooksEnabled,
   showAreas,
   onToggleShowAreas,
+  showHoneypotStatus,
+  onToggleShowHoneypotStatus,
   showAreasAvailable,
   bypassPermissions,
   onToggleBypassPermissions,
@@ -244,6 +249,13 @@ export function SettingsModal({
           label="Display Headless as Ghosts"
           checked={ghostHeadlessAgents}
           onChange={onToggleGhostHeadlessAgents}
+        />
+      )}
+      {isBrowserRuntime && (
+        <Checkbox
+          label="Show Honeypot Status"
+          checked={showHoneypotStatus}
+          onChange={onToggleShowHoneypotStatus}
         />
       )}
       {showAreasAvailable && (
