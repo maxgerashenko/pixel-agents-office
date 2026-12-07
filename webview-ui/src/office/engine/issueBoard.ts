@@ -51,6 +51,19 @@ export function issueBoardColumns(cards: IssueBoardCardView[]): IssueBoardColumn
   );
 }
 
+/** The card after `currentId` in board order (column by column, top to bottom), wrapping from the
+ *  last card to the first. Null when the board shows no cards. A current card that is no longer
+ *  shown starts from the first card. */
+export function nextIssueCardId(
+  cards: IssueBoardCardView[],
+  currentId: string | null,
+): string | null {
+  const ordered = issueBoardColumns(cards).flatMap((column) => column.cards);
+  if (ordered.length === 0) return null;
+  const index = ordered.findIndex((c) => c.id === currentId);
+  return ordered[(index + 1) % ordered.length].id;
+}
+
 /** Issues on the shown columns. */
 export function issueBoardShownCount(cards: IssueBoardCardView[]): number {
   return issueBoardColumns(cards).reduce((total, column) => total + column.cards.length, 0);

@@ -27,6 +27,7 @@ import {
   MISSION_SCREEN_COLUMNS,
   missionCounts,
   missionDigits,
+  missionStatusAt,
 } from '../src/office/engine/missionScreen.js';
 import { OfficeState } from '../src/office/engine/officeState.js';
 import {
@@ -81,13 +82,15 @@ test('counts follow the six columns and ignore every other status', () => {
   assert.deepEqual(missionCounts([]), [0, 0, 0, 0, 0, 0]);
 });
 
-test('the colours: coding green, design blue, decision orange, review pink, blocked red, all distinct', () => {
+test('the colours: ready green, coding yellow, design blue, decision orange, review pink, blocked red, all distinct', () => {
   const rgb = (status: string): [number, number, number] => {
     const hex = MISSION_SCREEN_COLORS[status].slice(1);
     return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
   };
-  const [gr, gg, gb] = rgb('in_progress');
-  assert.ok(gg > gr && gg > gb, 'coding is green');
+  const [gr, gg, gb] = rgb('ready');
+  assert.ok(gg > gr && gg > gb, 'ready is green');
+  const [yr, yg, yb] = rgb('in_progress');
+  assert.ok(yr > 200 && yg > 200 && yb < 120, 'coding is yellow');
   const [br, bg, bb] = rgb('needs_design');
   assert.ok(bb > br && bb > bg, 'design is blue');
   const [or, og, ob] = rgb('needs_decision');
@@ -204,4 +207,19 @@ test('a chair facing the mission screen is not a work seat, even from the Tech t
   };
   const os = new OfficeState(layout);
   assert.equal(os.isWorkSeat('chair'), false);
+});
+
+test('a tap on the screen maps to the status whose count is under it; the frame maps to none', () => {
+  assert.equal(missionStatusAt(0), null);
+  assert.equal(missionStatusAt(MISSION_SCREEN_INNER_X), 'ready');
+  const blocked = MISSION_SCREEN_COLUMNS.findIndex((c) => c.status === 'blocked');
+  assert.equal(blocked, MISSION_SCREEN_COLUMNS.length - 1);
+  assert.equal(
+    missionStatusAt(MISSION_SCREEN_INNER_X + blocked * MISSION_SCREEN_COLUMN_W + 1),
+    'blocked',
+  );
+  assert.equal(
+    missionStatusAt(MISSION_SCREEN_INNER_X + (blocked + 1) * MISSION_SCREEN_COLUMN_W),
+    null,
+  );
 });

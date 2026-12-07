@@ -9,6 +9,7 @@ import { ConnectionIndicator } from './components/ConnectionIndicator.js';
 import { DebugView } from './components/DebugView.js';
 import { DirectoryModal } from './components/DirectoryModal.js';
 import { EditActionBar } from './components/EditActionBar.js';
+import { HoneypotLabel } from './components/HoneypotLabel.js';
 import { IntroBubble } from './components/IntroBubble.js';
 import { MergeCelebration } from './components/MergeCelebration.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
@@ -165,6 +166,7 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHooksInfoOpen, setIsHooksInfoOpen] = useState(false);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [whiteboardView, setWhiteboardView] = useState<'board' | 'blocked'>('board');
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
   const [alwaysShowOverlay, setAlwaysShowOverlay] = useState(false);
@@ -708,7 +710,10 @@ function App() {
         showAreas={effectiveShowAreas}
         activeAreaLabel={activeAreaLabel}
         tapSelectsFirst={isMobile}
-        onWhiteboardTap={() => setIsWhiteboardOpen(true)}
+        onWhiteboardTap={(view) => {
+          setWhiteboardView(view ?? 'board');
+          setIsWhiteboardOpen(true);
+        }}
       />
 
       {!isDebugMode ? (
@@ -950,6 +955,7 @@ function App() {
       )}
 
       <ConnectionIndicator />
+      <HoneypotLabel />
     </div>
   );
 
@@ -1057,7 +1063,11 @@ function App() {
       )}
 
       {/* Whiteboard task list. Top level for the same reason as the modal below. */}
-      <WhiteboardModal isOpen={isWhiteboardOpen} onClose={() => setIsWhiteboardOpen(false)} />
+      <WhiteboardModal
+        isOpen={isWhiteboardOpen}
+        initialView={whiteboardView}
+        onClose={() => setIsWhiteboardOpen(false)}
+      />
 
       {/* Hooks info modal. Top level, beside the other modals: inside the
           office region it would sit in the mobile shell's transformed track,

@@ -944,6 +944,8 @@ export const SKY_SKYLINE_NIGHT_COLOR = '#0d1226';
 export const SKY_HILL_DAY_COLOR = '#3d6b52';
 export const SKY_HILL_NIGHT_COLOR = '#1b2f6e';
 export const SKY_WINDOW_COLOR = '#ffd84a';
+/** A window with no light in it: the honeypot is off, or someone is walking past. */
+export const SKY_WINDOW_DARK_COLOR = '#5b6076';
 /** How far above the top row of tiles the skyline stands (the wall face rises this much). */
 export const SKY_HORIZON_LIFT_SPRITE_PX = 14;
 /** Opaque fill used only to cut masks (its colour never shows). */
@@ -1402,13 +1404,23 @@ export const WHITEBOARD_PLATE_COLOR = '#efebe8';
 /** How often the open list re-reads the board, ms. */
 export const WHITEBOARD_REFRESH_MS = 1000;
 export const WHITEBOARD_MODAL_Z_INDEX = 52;
+/** The board's Blocked graph: an issue's box, the gaps between columns and rows, an arrow's head (CSS px). */
+export const BLOCKED_GRAPH_NODE_W = 150;
+export const BLOCKED_GRAPH_NODE_H = 64;
+export const BLOCKED_GRAPH_COLUMN_GAP = 56;
+export const BLOCKED_GRAPH_ROW_GAP = 16;
+export const BLOCKED_GRAPH_ARROW_PX = 8;
+export const BLOCKED_GRAPH_LINE_PX = 2;
+/** Arrows from different blockers bend in their own lane of the gap, this far apart, so they never merge. */
+export const BLOCKED_GRAPH_LANE_PX = 6;
+export const BLOCKED_GRAPH_LANES = 5;
 
 // ── Mission screen (the MISSION_SCREEN item shows the board's six status counts) ──
 export const MISSION_SCREEN_FURNITURE_TYPE = 'MISSION_SCREEN';
 /** Count and label colour per status; the screen's column order follows the board, not this map. */
 export const MISSION_SCREEN_COLORS: Readonly<Record<string, string>> = {
-  ready: '#ffd83a',
-  in_progress: '#5fe04f',
+  ready: '#5fe04f',
+  in_progress: '#ffd83a',
   needs_design: '#4f8df7',
   needs_decision: '#ff9a2e',
   in_review: '#ff7ac8',
@@ -1493,3 +1505,58 @@ export const SYNC_LAMP_COLOR = '#ffe27a';
 export const SYNC_LAMP_FLASH_COLOR = '#ffffff';
 export const SYNC_FLAME_OUTER_COLOR = '#ff4d00';
 export const SYNC_FLAME_INNER_COLOR = '#ffe27a';
+
+// ── Honeypot: the red label and the village house on fire ────────────────────
+/** The village's houses, left to right: [x offset, width, height] in sprite px. The honeypot's
+ *  fire walks them right to left, one roof at a time, so their count sets how long it lasts. */
+export const SKY_VILLAGE_HOUSES: ReadonlyArray<readonly [number, number, number]> = [
+  [0, 8, 6],
+  [9, 10, 7],
+  [19, 7, 6],
+  [28, 13, 5],
+  [36, 8, 8],
+  [47, 6, 6],
+  [54, 9, 7],
+  [64, 7, 5],
+  [72, 11, 8],
+  // wide enough for the three-digit attack counter
+  [84, 13, 6],
+];
+/** The village's full width, sprite px. */
+export const SKY_VILLAGE_WIDTH = Math.max(...SKY_VILLAGE_HOUSES.map(([dx, hw]) => dx + hw));
+/** How long the fire stays on one roof before it jumps to the next one to the left, ms. */
+export const HONEYPOT_ROOF_MS = 3000;
+/** The whole fire after a hit: every roof once, rightmost first (10 roofs = 30 s). */
+export const HONEYPOT_FIRE_MS = SKY_VILLAGE_HOUSES.length * HONEYPOT_ROOF_MS;
+/** The last part of a roof's turn, in which its flames die down. */
+export const HONEYPOT_FIRE_DIE_DOWN_FRACTION = 1 / 3;
+/** Fire style 'front': flames reach this far (sprite px) each side of the moving fire front. */
+export const HONEYPOT_FRONT_HALF_WIDTH = 6;
+/** Fire style 'front': roofs the front has passed smoulder this far (sprite px) behind it. */
+export const HONEYPOT_FRONT_TRAIL = 16;
+export const HONEYPOT_SMOULDER_STRENGTH = 0.22;
+/** Fire style 'sparks': embers that jump to the next roof, and how high they arc (sprite px). */
+export const HONEYPOT_SPARKS = 4;
+export const HONEYPOT_SPARK_ARC_ROWS = 7;
+/** Flame height over the roof at full strength, sprite px. */
+export const HONEYPOT_FLAME_MAX_ROWS = 7;
+export const HONEYPOT_FLAME_OUTER_COLOR = '#ff4d00';
+export const HONEYPOT_FLAME_INNER_COLOR = '#ffd84a';
+export const HONEYPOT_EMBER_COLOR = '#ff2a00';
+export const HONEYPOT_SMOKE_COLOR = '#3a3a44';
+/** Smoke puffs over the burning house, and how far one rises (sprite px) in one cycle. */
+export const HONEYPOT_SMOKE_PUFFS = 4;
+export const HONEYPOT_SMOKE_RISE_ROWS = 14;
+export const HONEYPOT_SMOKE_CYCLE_SEC = 3;
+/** While the honeypot runs, someone now and then walks past a lit window: each house's turn
+ *  comes round every BASE + (house-dependent 0..SPREAD) seconds, and a pass takes PASS seconds
+ *  (the first window darkens, then the second). */
+export const HONEYPOT_WALK_PERIOD_BASE_SEC = 9;
+export const HONEYPOT_WALK_PERIOD_SPREAD_SEC = 11;
+export const HONEYPOT_WALK_PASS_SEC = 2.4;
+/** The attack counter on the village's rightmost house (where the fire starts): three
+ *  seven-segment digits, each this big in sprite px, one px apart. */
+export const HONEYPOT_COUNTER_DIGIT_W = 3;
+export const HONEYPOT_COUNTER_DIGIT_H = 5;
+export const HONEYPOT_COUNTER_DIGITS = 3;
+export const HONEYPOT_COUNTER_MAX = 999;

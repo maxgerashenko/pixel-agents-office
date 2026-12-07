@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   type BoardItem,
@@ -7,6 +7,8 @@ import {
   boardSyncTickMsFromEnv,
   columnOfLabels,
   planLabelChanges,
+  type ScreenState,
+  screenStateFromIoreg,
 } from '../src/boardLabelSync.js';
 
 const item = (number: number, status: string, labels: string[] = []): BoardItem => ({
@@ -128,9 +130,53 @@ describe('BoardLabelSync.tick', () => {
 });
 
 describe('boardSyncTickMsFromEnv', () => {
-  it('defaults to 2 minutes and reads the override', () => {
-    expect(boardSyncTickMsFromEnv({})).toBe(120_000);
+  it('defaults to 1 minute and reads the override', () => {
+    expect(boardSyncTickMsFromEnv({})).toBe(60_000);
     expect(boardSyncTickMsFromEnv({ PIXEL_AGENTS_BOARD_SYNC_MINUTES: '4' })).toBe(240_000);
-    expect(boardSyncTickMsFromEnv({ PIXEL_AGENTS_BOARD_SYNC_MINUTES: 'x' })).toBe(120_000);
+    expect(boardSyncTickMsFromEnv({ PIXEL_AGENTS_BOARD_SYNC_MINUTES: 'x' })).toBe(60_000);
+  });
+});
+
+describe('screenStateFromIoreg', () => {
+  it('locked, display off, awake, and unreadable counts as awake', () => {
+    expect(screenStateFromIoreg('"CGSSessionScreenIsLocked" = Yes', '')).toBe('locked');
+    expect(screenStateFromIoreg('"CGSSessionScreenIsLocked" = No', '"CurrentPowerState"=4')).toBe(
+      'awake',
+    );
+    expect(screenStateFromIoreg('', '"CurrentPowerState"=0')).toBe('display-off');
+    expect(screenStateFromIoreg('', '"CurrentPowerState"=3')).toBe('display-off');
+    expect(screenStateFromIoreg('', '')).toBe('awake');
+  });
+});
+
+describe('BoardLabelSync screen pause', () => {
+  it('skips ticks while locked and syncs at once when unlocked', async () => {
+    vi.useFakeTimers();
+    let state: ScreenState = 'locked';
+    const logs: string[] = [];
+    const fetchItems = vi.fn(async () => []);
+    const sync = new BoardLabelSync({
+      mode: 'on',
+      tickMs: 60_000,
+      screenPollMs: 10_000,
+      screenState: async () => state,
+      fetchItems,
+      loadLastSeen: () => ({}),
+      saveLastSeen: () => {},
+      writeHeartbeat: () => {},
+      log: (m) => logs.push(m),
+    });
+    sync.start();
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(fetchItems).not.toHaveBeenCalled();
+    expect(logs).toEqual(['board sync paused: screen locked']);
+    state = 'awake';
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchItems).toHaveBeenCalledTimes(1);
+    expect(logs[1]).toBe('board sync resumed: screen is on');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchItems).toHaveBeenCalledTimes(2);
+    sync.dispose();
+    vi.useRealTimers();
   });
 });
