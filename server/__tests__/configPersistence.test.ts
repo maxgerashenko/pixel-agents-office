@@ -227,6 +227,7 @@ describe('configPersistence: areas', () => {
       expect(cfg.vscode.areaMappings).toEqual({});
       expect(cfg.standalone.showAreas).toBe(false);
       expect(cfg.standalone.areaMappings).toEqual({});
+      expect(cfg.standalone.showHoneypotStatus).toBe(false);
     });
 
     it('round-trips showAreas + areaMappings per-namespace independently', () => {
