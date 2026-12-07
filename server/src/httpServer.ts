@@ -15,13 +15,16 @@ import type {
 import { handleClientMessage } from './clientMessageHandler.js';
 import type { CloudSessionTracker } from './cloudSessionTracker.js';
 import {
+  HONEYPOT_API_PATH,
   HOOK_API_PREFIX,
+  MAX_HONEYPOT_BODY_SIZE,
   MAX_HOOK_BODY_SIZE,
   MAX_USAGE_BODY_SIZE,
   USAGE_API_PREFIX,
   WS_CLOSE_FORBIDDEN_ORIGIN,
   WS_CLOSE_UNAUTHORIZED,
 } from './constants.js';
+import type { HoneypotTracker } from './honeypotTracker.js';
 import type { IssueBoardTracker } from './issueBoardTracker.js';
 import type { TaskTracker } from './taskTracker.js';
 import type { PtySessionManager } from './terminal/ptySessionManager.js';
@@ -62,6 +65,8 @@ export interface HttpServerOptions {
   cloudSessions?: CloudSessionTracker;
   /** Issue board for the whiteboard's big view; absent = an empty board. */
   issueBoard?: IssueBoardTracker;
+  /** Decoy server tally for the red label and the burning house; absent = no honeypot. */
+  honeypot?: HoneypotTracker;
   /** Callback when a hook event is received */
   onHookEvent?: (providerId: string, event: Record<string, unknown>) => void;
   /** Invoked when setHooksEnabled is toggled via WebSocket. Standalone installs/uninstalls hooks here. */
@@ -125,6 +130,7 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
   registerBoardSyncRoute(app);
   registerHookRoute(app, options);
   registerUsageRoute(app, options);
+  registerHoneypotRoute(app, options);
   registerWebSocketRoute(app, options, allowedHostnames);
   registerTerminalRoutes(app, {
     token: options.token,
@@ -211,6 +217,22 @@ function registerUsageRoute(app: FastifyInstance, options: HttpServerOptions): v
     async (request, reply) => {
       options.usage?.ingest(request.params.providerId, request.body);
       reply.send('ok');
+    },
+  );
+}
+
+// ── Honeypot ───────────────────────────────────────────────────
+
+/** The real app reports each request its own guard refused. Bearer-authenticated like the hooks:
+ *  only a process on this machine that can read server.json may raise the alarm. */
+function registerHoneypotRoute(app: FastifyInstance, options: HttpServerOptions): void {
+  app.post<{ Body: unknown }>(
+    HONEYPOT_API_PATH,
+    { preHandler: bearerAuth(options.token), bodyLimit: MAX_HONEYPOT_BODY_SIZE },
+    async (request, reply) => {
+      if (!options.honeypot) return reply.code(404).send('no honeypot');
+      if (!options.honeypot.report(request.body)) return reply.code(400).send('bad report');
+      return reply.send('ok');
     },
   );
 }
@@ -321,6 +343,7 @@ function registerWebSocketRoute(
           tasks: options.tasks,
           cloudSessions: options.cloudSessions,
           issueBoard: options.issueBoard,
+          honeypot: options.honeypot,
         });
       } catch {
         // Malformed JSON, ignore

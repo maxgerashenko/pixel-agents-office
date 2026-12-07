@@ -30,6 +30,7 @@ export type ServerMessage =
   | TasksUpdate
   | CloudSessionsUpdate
   | IssueBoardUpdate
+  | HoneypotUpdate
   | LayoutLoaded
   | FurnitureAssetsLoaded
   | CharacterSpritesLoaded
@@ -308,6 +309,26 @@ export interface AnonymousSchema_113 {
   recommended: boolean;
   ticked: boolean;
 }
+
+export interface HoneypotUpdate {
+  type: 'honeypotUpdate';
+  active: boolean;
+  hits: number;
+  alarms: number;
+  sinceLastAlarmMs: number;
+  recent: HoneypotHit[];
+}
+
+export interface HoneypotHit {
+  method: string;
+  path: string;
+  source: string;
+  origin: AnonymousSchema_126;
+  alarm: boolean;
+  ageMs: number;
+}
+
+export type AnonymousSchema_126 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';

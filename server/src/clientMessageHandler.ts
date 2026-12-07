@@ -21,6 +21,7 @@ import {
   listDirectories,
 } from './directories.js';
 import { collectDirectorySuggestions } from './directorySuggestions.js';
+import type { HoneypotTracker } from './honeypotTracker.js';
 import { hostDirectory } from './hostDirectory.js';
 import type { IssueBoardTracker } from './issueBoardTracker.js';
 import { readLayoutFromFile } from './layoutPersistence.js';
@@ -67,6 +68,8 @@ export interface ClientMessageContext {
   cloudSessions?: CloudSessionTracker;
   /** Current issue board, replayed on webviewReady (display data). */
   issueBoard?: IssueBoardTracker;
+  /** Honeypot tally, replayed on webviewReady (display data). */
+  honeypot?: HoneypotTracker;
   store: AgentStateStore;
   runtime?: AgentRuntime;
   cache: AssetCache | null;
@@ -495,6 +498,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   if (ctx.tasks) send(ctx.tasks.currentMessage());
   if (ctx.cloudSessions) send(ctx.cloudSessions.currentMessage());
   if (ctx.issueBoard) send(ctx.issueBoard.currentMessage());
+  if (ctx.honeypot) send(ctx.honeypot.currentMessage());
 
   // 1. Provider capabilities (must arrive before any agent messages)
   send({

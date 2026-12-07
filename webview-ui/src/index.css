@@ -60,6 +60,9 @@
   --color-status-permission: #cca700;
   /* "Needs you" alert: purple by day, pink at night (data-needs-you-sky on <html>) */
   --pixel-needs-you: #a35cff;
+  /* Honeypot label (hit on the decoy server) */
+  --pixel-honeypot: #ff2a2a;
+  --pixel-honeypot-bg: #2a0a0a;
   --color-status-active: #3794ff;
   --color-status-success: #89d185;
   --color-status-error: var(--color-danger);

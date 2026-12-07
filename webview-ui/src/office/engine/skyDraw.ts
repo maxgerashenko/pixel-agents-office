@@ -1,6 +1,18 @@
 /** Canvas painting for the day/night sky (state lives in skyCycle.ts, which stays DOM-free). */
 
 import {
+  HONEYPOT_COUNTER_DIGIT_W,
+  HONEYPOT_COUNTER_DIGITS,
+  HONEYPOT_EMBER_COLOR,
+  HONEYPOT_FLAME_INNER_COLOR,
+  HONEYPOT_FLAME_MAX_ROWS,
+  HONEYPOT_FLAME_OUTER_COLOR,
+  HONEYPOT_SMOKE_COLOR,
+  HONEYPOT_SMOKE_CYCLE_SEC,
+  HONEYPOT_SMOKE_PUFFS,
+  HONEYPOT_SMOKE_RISE_ROWS,
+  HONEYPOT_SPARK_ARC_ROWS,
+  HONEYPOT_SPARKS,
   SKY_AIRFIELD_TREE_STEP,
   SKY_AIRFIELD_VILLAGE_GAP,
   SKY_BAND_SPRITE_PX,
@@ -55,11 +67,21 @@ import {
   SKY_TREE_NIGHT_COLORS,
   SKY_TREE_SPACING_SPRITE_PX,
   SKY_TWINKLE_SEC,
+  SKY_VILLAGE_HOUSES,
+  SKY_VILLAGE_WIDTH,
   SKY_VORTICES,
   SKY_WINDOW_COLOR,
+  SKY_WINDOW_DARK_COLOR,
   SKY_WIPE_BAND_SPRITE_PX,
   type SkyStrokeStyle,
 } from '../../constants.js';
+import {
+  frontStrengthAt,
+  getHoneypot,
+  honeypotCounterRects,
+  honeypotFire,
+  villageWindowShaded,
+} from './honeypot.js';
 import { airfieldLayout, drawAirfield, setAirfieldSite } from './skyAirfield.js';
 import {
   BIRDS,
@@ -196,6 +218,7 @@ function drawSkyline(
   horizon: number,
   dusk: number,
   fieldLeft: number,
+  nowSec: number,
 ): void {
   const u = px;
   const base = Math.round(horizon / px) * px;
@@ -283,33 +306,142 @@ function drawSkyline(
   // the village stands back from the airfield, with a gap
   const vx = Math.max(
     at(0.61) + 24 * u,
-    fieldLeft >= w ? at(0.74) : Math.min(at(0.74), fieldLeft - (SKY_AIRFIELD_VILLAGE_GAP + 52) * u),
+    fieldLeft >= w
+      ? at(0.74)
+      : Math.min(at(0.74), fieldLeft - (SKY_AIRFIELD_VILLAGE_GAP + SKY_VILLAGE_WIDTH) * u),
   );
-  const houses: Array<[number, number, number]> = [
-    [0, 8, 6],
-    [9, 10, 7],
-    [19, 7, 6],
-    [28, 13, 5],
-    [36, 8, 8],
-    [47, 6, 6],
-  ];
+  const houses = SKY_VILLAGE_HOUSES;
   for (const [dx, hw, hh] of houses) {
     ctx.fillRect(vx + dx * u, base - hh * u, hw * u, hh * u);
     for (let rI = 0; rI < Math.floor(hw / 2); rI++) {
       ctx.fillRect(vx + (dx + rI) * u, base - (hh + rI + 1) * u, (hw - 2 * rI) * u, u);
     }
   }
+  const fire = honeypotFire(getHoneypot());
+  if (fire) {
+    const frontX = fire.frontX;
+    if (frontX !== null) {
+      for (const [dx, hw, hh] of houses) {
+        drawHouseFire(ctx, u, vx + dx * u, base, hw, hh, nowSec, (col) =>
+          frontStrengthAt(dx + col, frontX),
+        );
+      }
+    }
+    for (const { house, strength } of fire.roofs) {
+      const [dx, hw, hh] = houses[house];
+      drawHouseFire(ctx, u, vx + dx * u, base, hw, hh, nowSec, () => strength);
+    }
+    if (fire.spark) {
+      const peak = ([dx, hw, hh]: readonly [number, number, number]): [number, number] => [
+        dx + hw / 2,
+        hh + Math.floor(hw / 2) + 1,
+      ];
+      const [ax, ay] = peak(houses[fire.spark.from]);
+      const [bx, by] = peak(houses[fire.spark.to]);
+      for (let i = 0; i < HONEYPOT_SPARKS; i++) {
+        // each ember takes off a little after the one before it
+        const p = fire.spark.t * 1.5 - (i / HONEYPOT_SPARKS) * 0.5;
+        if (p <= 0 || p >= 1) continue;
+        const sx = Math.round(ax + (bx - ax) * p);
+        const sy = Math.round(ay + (by - ay) * p + Math.sin(Math.PI * p) * HONEYPOT_SPARK_ARC_ROWS);
+        ctx.fillStyle = i % 2 ? HONEYPOT_FLAME_OUTER_COLOR : HONEYPOT_FLAME_INNER_COLOR;
+        ctx.fillRect(vx + sx * u, base - sy * u, u, u);
+      }
+    }
+  }
+  // the fire painted in its own colours; the spire is skyline again
+  ctx.fillStyle = dark;
   for (let i = 0; i < 16; i++) {
     const half = Math.floor((16 - i) / 6);
     ctx.fillRect(vx + (33 - half) * u, base - (10 + 16 - i) * u, (2 * half + 1) * u, u);
   }
+  // The windows tell whether the honeypot runs: lit while its decoy listens (now and then someone
+  // walks past one, and it goes grey for a moment), all grey while it is off.
+  const tally = getHoneypot();
   if (dusk > 0.5) {
-    ctx.fillStyle = SKY_WINDOW_COLOR;
-    for (const [dx, hw, hh] of houses) {
-      ctx.fillRect(vx + (dx + 2) * u, base - (hh - 2) * u, u, 2 * u);
-      if (hw > 7) ctx.fillRect(vx + (dx + hw - 3) * u, base - (hh - 2) * u, u, 2 * u);
+    const on = tally?.active === true;
+    const pane = (lit: boolean, x: number, y: number, pw: number, ph: number): void => {
+      ctx.fillStyle = lit ? SKY_WINDOW_COLOR : SKY_WINDOW_DARK_COLOR;
+      ctx.fillRect(vx + x * u, base - y * u, pw * u, ph * u);
+    };
+    for (const [n, [dx, hw, hh]] of houses.entries()) {
+      // the rightmost house shows the attack counter instead of windows, lit like one
+      if (n === houses.length - 1) {
+        const left =
+          dx +
+          Math.floor((hw - (HONEYPOT_COUNTER_DIGITS * (HONEYPOT_COUNTER_DIGIT_W + 1) - 1)) / 2);
+        for (const [x, y, rw, rh] of honeypotCounterRects(tally?.alarms ?? 0)) {
+          pane(on, left + x, hh - y, rw, rh);
+        }
+        continue;
+      }
+      pane(on && !villageWindowShaded(n, 0, nowSec), dx + 2, hh - 2, 1, 2);
+      if (hw > 7) pane(on && !villageWindowShaded(n, 1, nowSec), dx + hw - 3, hh - 2, 1, 2);
     }
   }
+}
+
+/**
+ * The honeypot's fire: flames licking up from the roof of one village house, each roof
+ * column as hard as `strengthAt` says (`honeypotFire` decides which roofs burn), with embers on the roof and smoke
+ * rising. Pixel columns flicker on a sine of the clock, so it needs no state of its own.
+ */
+function drawHouseFire(
+  ctx: CanvasRenderingContext2D,
+  u: number,
+  x0: number,
+  base: number,
+  hw: number,
+  hh: number,
+  nowSec: number,
+  strengthAt: (col: number) => number,
+): void {
+  const roofTop = (col: number): number => base - (hh + Math.min(col, hw - 1 - col) + 1) * u;
+  let strongest = 0;
+  let strongestCol = 0;
+  for (let col = 0; col < hw; col++) {
+    const strength = strengthAt(col);
+    if (strength <= 0) continue;
+    if (strength > strongest) {
+      strongest = strength;
+      strongestCol = col;
+    }
+    const x = x0 + col * u;
+    const top = roofTop(col);
+    ctx.fillStyle = HONEYPOT_EMBER_COLOR;
+    if (Math.sin(nowSec * 5 + col * 2.3) > 1 - strength) ctx.fillRect(x, top, u, u);
+    const flicker = 0.55 + 0.45 * Math.abs(Math.sin(nowSec * 7 + col * 1.7));
+    // the middle of the roof burns highest
+    const bulge = 1 - Math.abs(col - (hw - 1) / 2) / ((hw + 1) / 2);
+    const rows = Math.round(HONEYPOT_FLAME_MAX_ROWS * strength * flicker * (0.4 + 0.6 * bulge));
+    ctx.fillStyle = HONEYPOT_FLAME_OUTER_COLOR;
+    ctx.fillRect(x, top - rows * u, u, rows * u);
+    const inner = Math.round(rows * 0.5);
+    if (inner > 0 && col > 0 && col < hw - 1) {
+      ctx.fillStyle = HONEYPOT_FLAME_INNER_COLOR;
+      ctx.fillRect(x, top - inner * u, u, inner * u);
+    }
+  }
+  if (strongest <= 0) return;
+  // smoke: puffs climbing from where the roof burns hardest, fading as they rise
+  const puffs = Math.max(1, Math.round(HONEYPOT_SMOKE_PUFFS * strongest));
+  const smokeX = x0 + strongestCol * u;
+  const smokeY = roofTop(strongestCol) - Math.round(HONEYPOT_FLAME_MAX_ROWS * strongest) * u;
+  ctx.fillStyle = HONEYPOT_SMOKE_COLOR;
+  const savedAlpha = ctx.globalAlpha;
+  for (let i = 0; i < puffs; i++) {
+    const age = (((nowSec / HONEYPOT_SMOKE_CYCLE_SEC + i / HONEYPOT_SMOKE_PUFFS) % 1) + 1) % 1;
+    ctx.globalAlpha = savedAlpha * (1 - age) * 0.85 * Math.min(1, strongest * 2);
+    const sway = Math.round(Math.sin(nowSec + i * 2) * 2);
+    const size = 2 + Math.round(age * 2);
+    ctx.fillRect(
+      smokeX + (sway + i - Math.floor(puffs / 2)) * u,
+      smokeY - Math.round(age * HONEYPOT_SMOKE_RISE_ROWS) * u,
+      size * u,
+      size * u,
+    );
+  }
+  ctx.globalAlpha = savedAlpha;
 }
 
 /** One tree of the woods, standing on `foot`: a pine or a cypress. */
@@ -863,7 +995,16 @@ export function drawSky(
   setAirfieldSite(avoid ? { h, office: avoid } : null);
   const field = airfieldLayout(w, horizonY, px);
   // only a field up on the skyline pushes the village aside
-  drawSkyline(ctx, w, h, px, horizonY, dusk, field.top < horizonY ? field.left : w);
+  drawSkyline(
+    ctx,
+    w,
+    h,
+    px,
+    horizonY,
+    dusk,
+    field.top < horizonY ? field.left : w,
+    now.getTime() / 1000,
+  );
   if (avoid) {
     drawGround(ctx, w, h, px, Math.round(horizonY / px) * px, avoid, sky.starAlpha);
   }
