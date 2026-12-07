@@ -3,7 +3,9 @@
 Shows probes against a public app in the office: a counter on a house in the
 sky village, a red label, and a fire that crosses the village's roofs.
 
-![Village: dark while the honeypot is off, lit while it runs, on fire after an alarm](media/honeypot-village.gif)
+![The village: off, on, an alarm, and the fire moving left](media/honeypot-demo.png)
+
+![Village: grey while the honeypot is off, lit while it runs, on fire after an alarm](media/honeypot-village.gif)
 
 ## What it watches
 

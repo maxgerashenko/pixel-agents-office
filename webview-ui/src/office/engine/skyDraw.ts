@@ -14,7 +14,6 @@ import {
   HONEYPOT_SPARK_ARC_ROWS,
   HONEYPOT_SPARKS,
   SKY_AIRFIELD_TREE_STEP,
-  SKY_AIRFIELD_VILLAGE_GAP,
   SKY_BAND_SPRITE_PX,
   SKY_BIG_STAR_BODY_COLOR,
   SKY_BIG_STAR_DASH_COLORS,
@@ -68,7 +67,6 @@ import {
   SKY_TREE_SPACING_SPRITE_PX,
   SKY_TWINKLE_SEC,
   SKY_VILLAGE_HOUSES,
-  SKY_VILLAGE_WIDTH,
   SKY_VORTICES,
   SKY_WINDOW_COLOR,
   SKY_WINDOW_DARK_COLOR,
@@ -95,6 +93,7 @@ import {
   toCss,
 } from './skyCycle.js';
 import { drawGroundPlanes, drawSkyFlyers, setSkyBorder, setSkyNight } from './skyTasks.js';
+import { treeHidesVillage, villageLeft } from './villageLayout.js';
 
 function disc(
   ctx: CanvasRenderingContext2D,
@@ -217,7 +216,6 @@ function drawSkyline(
   px: number,
   horizon: number,
   dusk: number,
-  fieldLeft: number,
   nowSec: number,
 ): void {
   const u = px;
@@ -302,14 +300,10 @@ function drawSkyline(
   cypress(at(0.61), 62, 7);
   cypress(at(0.61) + 11 * u, 32, 5);
 
-  // village: houses, a church with a spire, windows lit after dusk
-  // the village stands back from the airfield, with a gap
-  const vx = Math.max(
-    at(0.61) + 24 * u,
-    fieldLeft >= w
-      ? at(0.74)
-      : Math.min(at(0.74), fieldLeft - (SKY_AIRFIELD_VILLAGE_GAP + SKY_VILLAGE_WIDTH) * u),
-  );
+  // village: houses, a church with a spire, windows lit after dusk. It stands right beside the
+  // big oval tree (the cypress), whatever the width: further right the airfield's woods and
+  // the screen edge crowd it out.
+  const vx = villageLeft(w, u);
   const houses = SKY_VILLAGE_HOUSES;
   for (const [dx, hw, hh] of houses) {
     ctx.fillRect(vx + dx * u, base - hh * u, hw * u, hh * u);
@@ -579,7 +573,10 @@ function drawGround(
         const foot = Math.round((y + (tr() - 0.5) * spacing * 0.3) / px) * px;
         const size = 7 + Math.floor(tr() * 4) + Math.min(3, row);
         const phase = tr() * Math.PI * 2;
-        drawWoodTree(ctx, u, cx, foot, size, phase, tr() < 0.62, { dark, lit, trunk });
+        const pine = tr() < 0.62;
+        // a tree tall enough to stand up over the horizon must not hide a house
+        if (treeHidesVillage(cx, foot, size, pine, base, w, px)) continue;
+        drawWoodTree(ctx, u, cx, foot, size, phase, pine, { dark, lit, trunk });
       }
     }
   }
@@ -994,17 +991,7 @@ export function drawSky(
   const dusk = 1;
   setAirfieldSite(avoid ? { h, office: avoid } : null);
   const field = airfieldLayout(w, horizonY, px);
-  // only a field up on the skyline pushes the village aside
-  drawSkyline(
-    ctx,
-    w,
-    h,
-    px,
-    horizonY,
-    dusk,
-    field.top < horizonY ? field.left : w,
-    now.getTime() / 1000,
-  );
+  drawSkyline(ctx, w, h, px, horizonY, dusk, now.getTime() / 1000);
   if (avoid) {
     drawGround(ctx, w, h, px, Math.round(horizonY / px) * px, avoid, sky.starAlpha);
   }
