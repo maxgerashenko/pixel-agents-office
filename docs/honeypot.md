@@ -30,7 +30,7 @@ would teach you to ignore the fire.
 ## What the office shows
 
 - **Windows.** Lit while the decoy listens, and now and then someone walks past
-  one. All dark: the honeypot is off.
+  one. All grey: the honeypot is off.
 - **Counter.** The rightmost house shows the number of alarms, `000` to `999`,
   since the office started.
 - **Label.** Nothing until the first hit. Plain hits: a dim `HONEYPOT · N hits`.

@@ -944,6 +944,8 @@ export const SKY_SKYLINE_NIGHT_COLOR = '#0d1226';
 export const SKY_HILL_DAY_COLOR = '#3d6b52';
 export const SKY_HILL_NIGHT_COLOR = '#1b2f6e';
 export const SKY_WINDOW_COLOR = '#ffd84a';
+/** A window with no light in it: the honeypot is off, or someone is walking past. */
+export const SKY_WINDOW_DARK_COLOR = '#5b6076';
 /** How far above the top row of tiles the skyline stands (the wall face rises this much). */
 export const SKY_HORIZON_LIFT_SPRITE_PX = 14;
 /** Opaque fill used only to cut masks (its colour never shows). */

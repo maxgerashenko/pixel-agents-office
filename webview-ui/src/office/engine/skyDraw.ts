@@ -71,6 +71,7 @@ import {
   SKY_VILLAGE_WIDTH,
   SKY_VORTICES,
   SKY_WINDOW_COLOR,
+  SKY_WINDOW_DARK_COLOR,
   SKY_WIPE_BAND_SPRITE_PX,
   type SkyStrokeStyle,
 } from '../../constants.js';
@@ -355,27 +356,27 @@ function drawSkyline(
     ctx.fillRect(vx + (33 - half) * u, base - (10 + 16 - i) * u, (2 * half + 1) * u, u);
   }
   // The windows tell whether the honeypot runs: lit while its decoy listens (now and then someone
-  // walks past one), all dark while it is off.
+  // walks past one, and it goes grey for a moment), all grey while it is off.
   const tally = getHoneypot();
-  if (dusk > 0.5 && tally?.active) {
-    ctx.fillStyle = SKY_WINDOW_COLOR;
+  if (dusk > 0.5) {
+    const on = tally?.active === true;
+    const pane = (lit: boolean, x: number, y: number, pw: number, ph: number): void => {
+      ctx.fillStyle = lit ? SKY_WINDOW_COLOR : SKY_WINDOW_DARK_COLOR;
+      ctx.fillRect(vx + x * u, base - y * u, pw * u, ph * u);
+    };
     for (const [n, [dx, hw, hh]] of houses.entries()) {
       // the rightmost house shows the attack counter instead of windows, lit like one
       if (n === houses.length - 1) {
         const left =
           dx +
           Math.floor((hw - (HONEYPOT_COUNTER_DIGITS * (HONEYPOT_COUNTER_DIGIT_W + 1) - 1)) / 2);
-        for (const [x, y, rw, rh] of honeypotCounterRects(tally.alarms)) {
-          ctx.fillRect(vx + (left + x) * u, base - (hh - y) * u, rw * u, rh * u);
+        for (const [x, y, rw, rh] of honeypotCounterRects(tally?.alarms ?? 0)) {
+          pane(on, left + x, hh - y, rw, rh);
         }
         continue;
       }
-      if (!villageWindowShaded(n, 0, nowSec)) {
-        ctx.fillRect(vx + (dx + 2) * u, base - (hh - 2) * u, u, 2 * u);
-      }
-      if (hw > 7 && !villageWindowShaded(n, 1, nowSec)) {
-        ctx.fillRect(vx + (dx + hw - 3) * u, base - (hh - 2) * u, u, 2 * u);
-      }
+      pane(on && !villageWindowShaded(n, 0, nowSec), dx + 2, hh - 2, 1, 2);
+      if (hw > 7) pane(on && !villageWindowShaded(n, 1, nowSec), dx + hw - 3, hh - 2, 1, 2);
     }
   }
 }
