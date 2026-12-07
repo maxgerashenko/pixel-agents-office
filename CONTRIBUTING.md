@@ -50,7 +50,7 @@ The verifier runs the production `prepack` build, creates a tarball outside the 
 
 ### Maintainer release checklist
 
-A published GitHub Release coordinates publishing to the VS Code Marketplace, Open VSX, and npm through [`.github/workflows/publish-extension.yml`](.github/workflows/publish-extension.yml). Publishing is release-driven, not triggered by a push to `main` alone.
+This fork does not publish: its `publish-extension.yml` and `update-badges.yml` workflows were removed. The notes below describe how the upstream project releases, through a `publish-extension.yml` workflow driven by a published GitHub Release, not by a push to `main` alone.
 
 One-time npm setup: configure the `pixel-agents` package's GitHub Actions [trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `pixel-agents-hq/pixel-agents`, workflow `publish-extension.yml`, no environment, and allow `npm publish`.
 The GitHub-hosted workflow enforces Node >=22.14.0 and npm >=11.5.1 and uses OIDC (`id-token: write`); do not configure a long-lived publish token, and revoke any unused one.

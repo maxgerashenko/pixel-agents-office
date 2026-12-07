@@ -17,8 +17,12 @@ always-on web office on this Mac: you, Claude, or a local agent (Qwen, Gemma,
 ## The rules
 
 1. **Control it only with `scripts/office.sh`.**
-   `status`, `on`, `off`, `restart`, `update`, `backup`. Nothing else starts,
-   stops or rebuilds the office.
+   `status`, `on`, `off`, `restart`, `update`, `backup`, `services`. Nothing
+   else starts, stops or rebuilds the office.
+   `services on` / `services off` switch the background services that run
+   inside the office (the GitHub board sync and the [honeypot](honeypot.md)) as
+   one set: they edit the job's environment and reload it, so they restart the
+   office like `restart` does. Don't edit the plist by hand.
 2. **Never `kill`, `pkill` or `kill -9` the server.** launchd restarts it at
    once (`KeepAlive`), and the unplanned restart drops saved agents.
 3. **Never start a second server.** No `npx pixel-agents`, no
@@ -35,7 +39,7 @@ always-on web office on this Mac: you, Claude, or a local agent (Qwen, Gemma,
 7. **Never print the server token** (`standalone-token`, `server.json`, the
    `?token=` URL). Redact it in logs you show.
 8. **Agents ask before stopping the office.** Claude and local agents must ask
-   the user before `off`, `restart` or `update`: it interrupts everyone watching.
+   the user before `off`, `restart`, `update` or `services on` / `services off`: it interrupts everyone watching.
    `status` and `backup` need no permission.
 9. **Check after every change.** Run `scripts/office.sh status` and compare
    with the line from before: same layout size, furniture, Areas and mappings.

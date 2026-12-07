@@ -19,6 +19,7 @@ import {
   SERVER_REGISTRY_PROTOCOL_VERSION,
   SERVERS_DIR,
 } from './constants.js';
+import { honeypotPortFromEnv, HoneypotTracker } from './honeypotTracker.js';
 import { createHttpServer } from './httpServer.js';
 import { IssueBoardTracker } from './issueBoardTracker.js';
 import type { ServerConfig, StandaloneAccess } from './serverConfig.js';
@@ -62,6 +63,7 @@ export class PixelAgentsServer {
   private taskTracker: TaskTracker | null = null;
   private cloudSessionTracker: CloudSessionTracker | null = null;
   private issueBoardTracker: IssueBoardTracker | null = null;
+  private honeypotTracker: HoneypotTracker | null = null;
   private boardLabelSync: BoardLabelSync | null = null;
 
   /** The usage tracker of the server THIS instance started (null when it reused another process's server, which then owns the snapshot). */
@@ -149,6 +151,21 @@ export class PixelAgentsServer {
     this.taskTracker = store ? new TaskTracker(store) : null;
     this.cloudSessionTracker = store ? new CloudSessionTracker(store) : null;
     this.issueBoardTracker = store ? new IssueBoardTracker(store) : null;
+    // Standalone only, and only when PIXEL_AGENTS_HONEYPOT_PORT names a port (default off).
+    // The tracker itself always runs standalone: the real app reports to POST /api/honeypot
+    // whether or not a decoy listens.
+    this.honeypotTracker = !embedded && store ? new HoneypotTracker(store) : null;
+    const honeypotPort = this.honeypotTracker ? honeypotPortFromEnv() : null;
+    if (honeypotPort !== null && this.honeypotTracker) {
+      try {
+        const bound = await this.honeypotTracker.start(honeypotPort);
+        console.log(`[Pixel Agents] Honeypot: decoy listening on 127.0.0.1:${bound}`);
+      } catch (err) {
+        console.warn(
+          `[Pixel Agents] Honeypot not started on port ${honeypotPort}: ${err instanceof Error ? err.message : err}`,
+        );
+      }
+    }
     // Standalone only, and only when PIXEL_AGENTS_BOARD_SYNC is dry-run or on (default off).
     if (!embedded) {
       this.boardLabelSync = new BoardLabelSync();
@@ -165,6 +182,7 @@ export class PixelAgentsServer {
       tasks: this.taskTracker ?? undefined,
       cloudSessions: this.cloudSessionTracker ?? undefined,
       issueBoard: this.issueBoardTracker ?? undefined,
+      honeypot: this.honeypotTracker ?? undefined,
       runtime: options?.runtime,
       staticDir: options?.staticDir,
       assetCache: options?.assetCache,
@@ -220,6 +238,8 @@ export class PixelAgentsServer {
     this.cloudSessionTracker = null;
     this.issueBoardTracker?.dispose();
     this.issueBoardTracker = null;
+    this.honeypotTracker?.dispose();
+    this.honeypotTracker = null;
     this.boardLabelSync?.dispose();
     this.boardLabelSync = null;
   }
