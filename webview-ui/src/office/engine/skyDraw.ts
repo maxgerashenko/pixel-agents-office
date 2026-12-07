@@ -67,7 +67,6 @@ import {
   SKY_TREE_SPACING_SPRITE_PX,
   SKY_TWINKLE_SEC,
   SKY_VILLAGE_HOUSES,
-  SKY_VILLAGE_WIDTH,
   SKY_VORTICES,
   SKY_WINDOW_COLOR,
   SKY_WINDOW_DARK_COLOR,
@@ -94,6 +93,7 @@ import {
   toCss,
 } from './skyCycle.js';
 import { drawGroundPlanes, drawSkyFlyers, setSkyBorder, setSkyNight } from './skyTasks.js';
+import { treeHidesVillage, villageLeft } from './villageLayout.js';
 
 function disc(
   ctx: CanvasRenderingContext2D,
@@ -527,16 +527,6 @@ function drawAirfieldTrees(
  * to its left and right, and plain ground below it.
  * `night` (0..1) blends every colour from the golden day set to the blue night set.
  */
-/** Where the village's left edge is: right beside the big oval tree, at any width. */
-function villageLeft(w: number, px: number): number {
-  return Math.round((0.61 * w) / px) * px + 24 * px;
-}
-
-/** A woods tree's height in sprite px: what drawWoodTree draws for this size. */
-function woodTreeHeight(size: number, pine: boolean): number {
-  return pine ? (3 + Math.floor(size / 3)) * 5 + 5 : size * 4;
-}
-
 function drawGround(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -547,9 +537,6 @@ function drawGround(
   night: number,
 ): void {
   const u = px;
-  // the village's span: a tree tall enough to stand up over the horizon must not hide a house
-  const villageFrom = villageLeft(w, px) - 9 * u;
-  const villageTo = villageLeft(w, px) + SKY_VILLAGE_WIDTH * u + 9 * u;
   const blend = (day: string, dark: string): string =>
     toCss(mix(parseHex(day), parseHex(dark), night));
   // ground in broad alternating bands
@@ -587,8 +574,8 @@ function drawGround(
         const size = 7 + Math.floor(tr() * 4) + Math.min(3, row);
         const phase = tr() * Math.PI * 2;
         const pine = tr() < 0.62;
-        const crowned = foot - woodTreeHeight(size, pine) * u < base;
-        if (crowned && cx >= villageFrom && cx <= villageTo) continue;
+        // a tree tall enough to stand up over the horizon must not hide a house
+        if (treeHidesVillage(cx, foot, size, pine, base, w, px)) continue;
         drawWoodTree(ctx, u, cx, foot, size, phase, pine, { dark, lit, trunk });
       }
     }
