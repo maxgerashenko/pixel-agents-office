@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   activeFirstOrder,
+  agentsNeedingYou,
   cardShortName,
   cardVariant,
   isActiveCardStatus,
@@ -94,5 +95,17 @@ describe('isActiveCardStatus / sameOrder', () => {
     expect(sameOrder([1, 2], [1, 2])).toBe(true);
     expect(sameOrder([1, 2], [2, 1])).toBe(false);
     expect(sameOrder([1], [1, 2])).toBe(false);
+  });
+});
+
+describe('agentsNeedingYou', () => {
+  it('keeps only the agents with an open permission prompt, in the given order', () => {
+    const status = (id: number) =>
+      id === 2 || id === 4 ? 'permission' : id === 3 ? 'active' : null;
+    expect(agentsNeedingYou([1, 2, 3, 4], status)).toEqual([2, 4]);
+  });
+
+  it('is empty when nobody needs you', () => {
+    expect(agentsNeedingYou([1, 2], () => 'waiting')).toEqual([]);
   });
 });

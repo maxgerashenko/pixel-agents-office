@@ -93,3 +93,11 @@ export function cardShortName(name: string): string {
   const tail = name.slice(name.lastIndexOf('_') + 1);
   return tail || name;
 }
+
+/** The agents whose card is flashing "needs you": an open permission prompt. The bar's filter shows only these. */
+export function agentsNeedingYou(
+  agentIds: readonly number[],
+  statusFor: (agentId: number) => string | null,
+): number[] {
+  return agentIds.filter((id) => statusFor(id) === 'permission');
+}
