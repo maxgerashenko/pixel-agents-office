@@ -92,6 +92,7 @@ import {
   STARS,
   toCss,
 } from './skyCycle.js';
+import { paintSkyLimits } from './skyDish.js';
 import { drawGroundPlanes, drawSkyFlyers, setSkyBorder, setSkyNight } from './skyTasks.js';
 import { treeHidesVillage, villageLeft } from './villageLayout.js';
 
@@ -1002,6 +1003,7 @@ export function drawSky(
     drawAirfieldTrees(ctx, { ...field, width: field.width + field.twinDx }, sky.starAlpha);
   setSkyNight(sky.starAlpha);
   drawGroundPlanes(ctx, w, horizonY, px, nowSec);
+  paintSkyLimits(ctx, h, px, avoid, nowSec, sky.starAlpha);
 
   if (sky.dayAlpha > 0) {
     const sec = now.getTime() / 1000;
