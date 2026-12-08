@@ -1,0 +1,241 @@
+/**
+ * The GitHub limits gauge in the forest left of the office: a radio dish for the Actions
+ * minutes used (it tilts from 9 o'clock over the top to 3 o'clock, and a row of small lights
+ * inside the bowl lights up) and a lamp mast beside it for the API requests used. A red beacon
+ * on the mast blinks, and the dish horn's light is on, while tracking runs. Draws nothing until
+ * `setSkyLimits` is given values; DOM-free state, canvas painting only.
+ */
+import {
+  SKY_LIMITS_AMBER_BELOW,
+  SKY_LIMITS_BASE_Y_SHARE,
+  SKY_LIMITS_BEACON_COLORS,
+  SKY_LIMITS_BLINK_RATE,
+  SKY_LIMITS_DARK,
+  SKY_LIMITS_DISH_BODY,
+  SKY_LIMITS_DISH_LIGHT_COLOR,
+  SKY_LIMITS_DISH_LIGHT_GLOW_COLOR,
+  SKY_LIMITS_DISH_LIGHTS,
+  SKY_LIMITS_DISH_SHADE,
+  SKY_LIMITS_DISH_X_SHARE,
+  SKY_LIMITS_GREEN_BELOW,
+  SKY_LIMITS_LAMP_COLORS,
+  SKY_LIMITS_LAMP_OFF,
+  SKY_LIMITS_LAMPS,
+  SKY_LIMITS_MAST_BRACE,
+  SKY_LIMITS_MAST_STEEL,
+  SKY_LIMITS_MAST_X_SHARE,
+  SKY_LIMITS_PAD_SIDE,
+  SKY_LIMITS_PAD_TOP,
+  SKY_LIMITS_PIXEL_SCALE,
+  SKY_LIMITS_SIZE_SHARE,
+  SKY_LIMITS_STEEL,
+  SKY_LIMITS_UNLIT,
+} from '../../constants.js';
+import { mix, parseHex, toCss } from './skyCycle.js';
+
+export interface SkyLimits {
+  /** 0..1 share of the Actions Linux minutes used */
+  actions: number;
+  /** 0..1 share of the API request limit used */
+  api: number;
+  /** limit tracking is running: the lights are on */
+  tracking: boolean;
+}
+
+let limits: SkyLimits | null = null;
+
+/** Set what the gauge shows (null = hide it). */
+export function setSkyLimits(next: SkyLimits | null): void {
+  limits = next;
+}
+
+/** The lamp colour for a lamp standing at this share of the mast. */
+export function lampColor(share: number): string {
+  if (share < SKY_LIMITS_GREEN_BELOW) return SKY_LIMITS_LAMP_COLORS.green;
+  return share < SKY_LIMITS_AMBER_BELOW ? SKY_LIMITS_LAMP_COLORS.amber : SKY_LIMITS_LAMP_COLORS.red;
+}
+
+/** How many of `count` lights a used share lights. */
+export function litCount(used: number, count: number): number {
+  return Math.round(Math.min(1, Math.max(0, used)) * count);
+}
+
+/** Day colour blended toward the night colour. */
+function tone(pair: readonly [string, string], night: number): string {
+  return toCss(mix(parseHex(pair[0]), parseHex(pair[1]), night));
+}
+
+interface Pen {
+  ctx: CanvasRenderingContext2D;
+  /** device px per gauge pixel */
+  px: number;
+  ox: number;
+  oy: number;
+}
+
+const K = SKY_LIMITS_SIZE_SHARE;
+
+function dot(p: Pen, x: number, y: number, color: string, s = 1): void {
+  p.ctx.fillStyle = color;
+  p.ctx.fillRect(
+    p.ox + Math.round(x * K) * p.px,
+    p.oy + Math.round(y * K) * p.px,
+    s * p.px,
+    s * p.px,
+  );
+}
+
+function line(p: Pen, x0: number, y0: number, x1: number, y1: number, color: string, s = 1): void {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+  for (let i = 0; i <= n; i++) {
+    dot(p, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, color, s);
+  }
+}
+
+function glow(p: Pen, x: number, y: number, radius: number, color: string, alpha: number): void {
+  const c = p.ctx;
+  c.globalAlpha = alpha;
+  c.fillStyle = color;
+  c.beginPath();
+  c.arc(
+    p.ox + Math.round(x * K) * p.px + p.px / 2,
+    p.oy + Math.round(y * K) * p.px + p.px / 2,
+    radius * p.px,
+    0,
+    Math.PI * 2,
+  );
+  c.fill();
+  c.globalAlpha = 1;
+}
+
+const DISH_RADIUS = 18;
+
+function drawDish(p: Pen, used: number, tracking: boolean, night: number): void {
+  const r = DISH_RADIUS;
+  const h = r + 8;
+  const body = tone(SKY_LIMITS_DISH_BODY, night);
+  const shade = tone(SKY_LIMITS_DISH_SHADE, night);
+  const steel = tone(SKY_LIMITS_STEEL, night);
+  const dark = tone(SKY_LIMITS_DARK, night);
+  line(p, -7, 0, -1, -h + 2, steel, 2);
+  line(p, 7, 0, 1, -h + 2, steel, 2);
+  line(p, -5, -4, 4, -h / 2 - 1, dark);
+  line(p, 5, -4, -4, -h / 2 - 1, dark);
+  for (let x = -10; x <= 9; x++) {
+    dot(p, x, -1, dark);
+    dot(p, x, 0, dark);
+  }
+  // 0 = 9 o'clock (the bowl faces left), PI/2 = straight up, PI = 3 o'clock
+  const phi = Math.min(1, Math.max(0, used)) * Math.PI;
+  const dx = -Math.cos(phi);
+  const dy = -Math.sin(phi);
+  const nx = -dy;
+  const ny = dx;
+  const depth = r * 0.55;
+  const at = (t: number, k: number): [number, number] => [
+    nx * t * r + dx * k,
+    -h + ny * t * r + dy * k,
+  ];
+  for (let t = -1; t <= 1.0001; t += 1 / (r * 1.3)) {
+    const [bx, by] = at(t, t * t * depth);
+    const [cx, cy] = at(t, depth);
+    line(p, bx, by, cx, cy, shade);
+  }
+  // the level: small warm lights inside the bowl, lit from one rim towards the other
+  const lit = litCount(used, SKY_LIMITS_DISH_LIGHTS);
+  for (let i = 0; i < SKY_LIMITS_DISH_LIGHTS; i++) {
+    const t = -0.9 + (1.8 * i) / (SKY_LIMITS_DISH_LIGHTS - 1);
+    const [lx, ly] = at(t, t * t * depth + 2.5);
+    const on = i < lit;
+    if (on && night > 0.3) glow(p, lx, ly, 2.4, SKY_LIMITS_DISH_LIGHT_GLOW_COLOR, 0.18 * night);
+    dot(p, lx, ly, on ? SKY_LIMITS_DISH_LIGHT_COLOR : tone(SKY_LIMITS_UNLIT, night));
+  }
+  for (let t = -1; t <= 1.0001; t += 1 / (r * 1.6)) {
+    const [bx, by] = at(t, t * t * depth);
+    dot(p, bx, by, body, 2);
+  }
+  for (let i = -3; i <= 3; i++) {
+    const [bx, by] = at(i / 3.4, (i / 3.4) ** 2 * depth);
+    const [cx, cy] = at(i / 3.4, depth * 0.85);
+    line(p, bx, by, cx, cy, steel);
+  }
+  // feed arm and horn, with one small steady light on the horn while tracking runs
+  const fx = dx * (depth + r * 0.55);
+  const fy = -h + dy * (depth + r * 0.55);
+  const [ax, ay] = at(-1, depth);
+  const [bx, by] = at(1, depth);
+  line(p, ax, ay, fx, fy, dark);
+  line(p, bx, by, fx, fy, dark);
+  dot(p, fx - 1, fy - 1, body, 3);
+  dot(p, -1, -h - 1, dark, 3);
+  dot(p, fx, fy - 2, tracking ? SKY_LIMITS_DISH_LIGHT_COLOR : tone(SKY_LIMITS_UNLIT, night));
+}
+
+function drawMast(p: Pen, used: number, tracking: boolean, night: number, sec: number): void {
+  const segs = SKY_LIMITS_LAMPS;
+  const pitch = 4;
+  const top = -pitch * segs - 2;
+  const steel = tone(SKY_LIMITS_MAST_STEEL, night);
+  const brace = tone(SKY_LIMITS_MAST_BRACE, night);
+  const half = (y: number): number => 4 - (2 * y) / top; // 4 at the foot, 2 at the top
+  line(p, -4, 0, -2, top, steel);
+  line(p, 4, 0, 2, top, steel);
+  for (let i = 0; i <= segs; i++) {
+    const y = -pitch * i;
+    line(p, -half(y), y, half(y), y, brace);
+    if (i < segs) {
+      const y2 = -pitch * (i + 1);
+      line(p, i % 2 ? half(y) : -half(y), y, i % 2 ? -half(y2) : half(y2), y2, brace);
+    }
+  }
+  // a lamp in each bay: a level meter in green, amber and red
+  const lit = litCount(used, segs);
+  for (let i = 0; i < segs; i++) {
+    const y = -pitch * i - 2;
+    const on = i < lit;
+    const color = lampColor((i + 0.5) / segs);
+    if (on && night > 0.3) glow(p, 0, y, 2.2, color, 0.2 * night);
+    dot(p, 0, y, on ? color : tone(SKY_LIMITS_LAMP_OFF, night));
+  }
+  // the only red dot: blinks while tracking runs
+  const blink = Math.floor(sec * SKY_LIMITS_BLINK_RATE) % 2 === 0;
+  const beacon = !tracking
+    ? SKY_LIMITS_BEACON_COLORS.off
+    : blink
+      ? SKY_LIMITS_BEACON_COLORS.on
+      : SKY_LIMITS_BEACON_COLORS.dim;
+  dot(p, -1, top - 2, beacon, 2);
+  if (tracking && blink) glow(p, 0, top - 1, 3.2, SKY_LIMITS_BEACON_COLORS.on, 0.16 + 0.2 * night);
+}
+
+/**
+ * Paint the gauge in the forest left of the office, below the horizon line and above the
+ * cabin. `px` is device px per sprite px, `office` the office's pixel rect.
+ */
+export function paintSkyLimits(
+  ctx: CanvasRenderingContext2D,
+  h: number,
+  px: number,
+  office: { x: number; y: number; w: number; h: number } | undefined,
+  sec: number,
+  night: number,
+): void {
+  if (!limits || !office) return;
+  const pen = (share: number): Pen => ({
+    ctx,
+    px: px * SKY_LIMITS_PIXEL_SCALE,
+    ox: Math.round((office.x * share) / px) * px,
+    oy: Math.round((office.y + (h - office.y) * SKY_LIMITS_BASE_Y_SHARE) / px) * px,
+  });
+  const dishPen = pen(SKY_LIMITS_DISH_X_SHARE);
+  const mastPen = pen(SKY_LIMITS_MAST_X_SHARE);
+  // a small concrete pad under each, so they stand on the forest floor
+  for (const q of [dishPen, mastPen]) {
+    for (let x = -8; x <= 7; x++) {
+      dot(q, x, 1, tone(SKY_LIMITS_PAD_TOP, night));
+      dot(q, x, 2, tone(SKY_LIMITS_PAD_SIDE, night));
+    }
+  }
+  drawDish(dishPen, limits.actions, limits.tracking, night);
+  drawMast(mastPen, limits.api, limits.tracking, night, sec);
+}

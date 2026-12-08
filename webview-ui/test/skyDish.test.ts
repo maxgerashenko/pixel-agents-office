@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+
+import { SKY_LIMITS_LAMP_COLORS } from '../src/constants.js';
+import { lampColor, litCount } from '../src/office/engine/skyDish.js';
+
+describe('sky limits gauge', () => {
+  it('colours lamps green, then amber, then red as the share climbs', () => {
+    expect(lampColor(0.1)).toBe(SKY_LIMITS_LAMP_COLORS.green);
+    expect(lampColor(0.7)).toBe(SKY_LIMITS_LAMP_COLORS.amber);
+    expect(lampColor(0.95)).toBe(SKY_LIMITS_LAMP_COLORS.red);
+  });
+
+  it('lights a rounded share of the lights and clamps out-of-range values', () => {
+    expect(litCount(0.5, 10)).toBe(5);
+    expect(litCount(0.04, 10)).toBe(0);
+    expect(litCount(2, 10)).toBe(10);
+    expect(litCount(-1, 10)).toBe(0);
+  });
+});

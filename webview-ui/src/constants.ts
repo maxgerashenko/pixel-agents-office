@@ -1558,3 +1558,35 @@ export const HONEYPOT_COUNTER_DIGIT_W = 3;
 export const HONEYPOT_COUNTER_DIGIT_H = 5;
 export const HONEYPOT_COUNTER_DIGITS = 3;
 export const HONEYPOT_COUNTER_MAX = 999;
+
+// ── GitHub limits gauge: a radio dish (Actions minutes) and a lamp mast (API requests) in the forest ──
+/** One gauge pixel is this many sprite pixels, like the office furniture. */
+export const SKY_LIMITS_PIXEL_SCALE = 2;
+/** The gauge's design coordinates are drawn at this share, to sit in proportion with the cabin. */
+export const SKY_LIMITS_SIZE_SHARE = 0.8;
+/** Where the gauge stands: the dish and the mast as shares of the forest's width left of the office. */
+export const SKY_LIMITS_DISH_X_SHARE = 0.4;
+export const SKY_LIMITS_MAST_X_SHARE = 0.83;
+/** The gauge's base, as a share of the way down from the office roofline to the canvas bottom. */
+export const SKY_LIMITS_BASE_Y_SHARE = 0.5;
+export const SKY_LIMITS_LAMPS = 10;
+export const SKY_LIMITS_DISH_LIGHTS = 10;
+export const SKY_LIMITS_BLINK_RATE = 1.6;
+/** Used share below which a lamp is green, then amber below the second, then red. */
+export const SKY_LIMITS_GREEN_BELOW = 0.6;
+export const SKY_LIMITS_AMBER_BELOW = 0.85;
+export const SKY_LIMITS_LAMP_COLORS = { green: '#5fe07a', amber: '#ffc83d', red: '#ff4b4b' };
+export const SKY_LIMITS_DISH_LIGHT_COLOR = '#ffd84a';
+export const SKY_LIMITS_DISH_LIGHT_GLOW_COLOR = '#fff1c2';
+export const SKY_LIMITS_BEACON_COLORS = { on: '#ff3030', dim: '#7a1c1c', off: '#4a2a2e' };
+/** Day then night colour of each steel part. */
+export const SKY_LIMITS_DISH_BODY: readonly [string, string] = ['#e6e9ec', '#aab6cc'];
+export const SKY_LIMITS_DISH_SHADE: readonly [string, string] = ['#9aa3ad', '#6c7a94'];
+export const SKY_LIMITS_STEEL: readonly [string, string] = ['#7d8791', '#56627a'];
+export const SKY_LIMITS_DARK: readonly [string, string] = ['#4a525c', '#343c52'];
+export const SKY_LIMITS_UNLIT: readonly [string, string] = ['#7d8791', '#4a5368'];
+export const SKY_LIMITS_MAST_STEEL: readonly [string, string] = ['#8a94a0', '#5f6b82'];
+export const SKY_LIMITS_MAST_BRACE: readonly [string, string] = ['#6b7480', '#465068'];
+export const SKY_LIMITS_LAMP_OFF: readonly [string, string] = ['#59627a', '#2f3750'];
+export const SKY_LIMITS_PAD_TOP: readonly [string, string] = ['#5b5f68', '#2c3040'];
+export const SKY_LIMITS_PAD_SIDE: readonly [string, string] = ['#3e424b', '#1d2030'];
