@@ -107,6 +107,8 @@ components:
         - $ref: '#/components/schemas/TasksUpdate'
         # Cloud sessions (characters working at desks)
         - $ref: '#/components/schemas/CloudSessionsUpdate'
+        # GitHub limits (the dish and the lamp mast in the forest)
+        - $ref: '#/components/schemas/GithubLimitsUpdate'
         # Issue board (the whiteboard's big view)
         - $ref: '#/components/schemas/IssueBoardUpdate'
         # Honeypot (red label + the village house on fire)
@@ -570,6 +572,41 @@ components:
           description: |
             The pull request's web page; a tap on a ready-to-merge task's plane opens it.
             A plan's link is the pull request's files (its documents).
+
+    GithubLimitsUpdate:
+      description: |
+        The user's two GitHub limits, drawn as a radio dish (Actions Linux minutes used this
+        month) and a lamp mast (REST API requests used this hour) in the forest. The server asks
+        the user's own `gh` (its own sign-in; no credentials are read) while a page is open and
+        sends the numbers when they change, and during the connect handshake. `tracking` is false
+        when the last poll failed (the last numbers are kept). `actions` is absent when the plan's
+        included minutes are unknown or the token may not read billing. Display data, so
+        read-only clients get it too.
+      type: object
+      additionalProperties: false
+      required: [type, tracking]
+      properties:
+        type:
+          const: githubLimitsUpdate
+        tracking:
+          type: boolean
+        actions:
+          $ref: '#/components/schemas/GithubLimit'
+        api:
+          $ref: '#/components/schemas/GithubLimit'
+
+    GithubLimit:
+      type: object
+      additionalProperties: false
+      required: [used, limit]
+      properties:
+        used:
+          type: number
+        limit:
+          type: number
+        resetsAt:
+          type: number
+          description: When the window resets, ms since the epoch; absent for a monthly allowance.
 
     CloudSessionsUpdate:
       description: |

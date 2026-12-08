@@ -29,6 +29,7 @@ export type ServerMessage =
   | UsageUpdate
   | TasksUpdate
   | CloudSessionsUpdate
+  | GithubLimitsUpdate
   | IssueBoardUpdate
   | HoneypotUpdate
   | LayoutLoaded
@@ -261,6 +262,19 @@ export interface CloudSessionInfo {
 
 export type AnonymousSchema_90 = 'working' | 'permission' | 'idle';
 
+export interface GithubLimitsUpdate {
+  type: 'githubLimitsUpdate';
+  tracking: boolean;
+  actions?: GithubLimit;
+  api?: GithubLimit;
+}
+
+export interface GithubLimit {
+  used: number;
+  limit: number;
+  resetsAt?: number;
+}
+
 export interface IssueBoardUpdate {
   type: 'issueBoardUpdate';
   issues: IssueBoardCard[];
@@ -273,7 +287,7 @@ export interface IssueBoardCard {
   status: IssueBoardStatus;
   url: string;
   progress?: IssueBoardProgress;
-  details: AnonymousSchema_99;
+  details: AnonymousSchema_104;
 }
 
 export type IssueBoardStatus =
@@ -288,7 +302,7 @@ export type IssueBoardStatus =
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
 
-export interface AnonymousSchema_99 {
+export interface AnonymousSchema_104 {
   labels: string[];
   beforeAfter: string;
   doneWhen: string;
@@ -297,15 +311,15 @@ export interface AnonymousSchema_99 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_110[];
+  decisions: AnonymousSchema_115[];
 }
 
-export interface AnonymousSchema_110 {
+export interface AnonymousSchema_115 {
   question: string;
-  options: AnonymousSchema_113[];
+  options: AnonymousSchema_118[];
 }
 
-export interface AnonymousSchema_113 {
+export interface AnonymousSchema_118 {
   label: string;
   recommended: boolean;
   ticked: boolean;
@@ -324,12 +338,12 @@ export interface HoneypotHit {
   method: string;
   path: string;
   source: string;
-  origin: AnonymousSchema_126;
+  origin: AnonymousSchema_131;
   alarm: boolean;
   ageMs: number;
 }
 
-export type AnonymousSchema_126 = 'decoy' | 'app';
+export type AnonymousSchema_131 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';

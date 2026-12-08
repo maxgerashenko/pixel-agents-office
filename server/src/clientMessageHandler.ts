@@ -21,6 +21,7 @@ import {
   listDirectories,
 } from './directories.js';
 import { collectDirectorySuggestions } from './directorySuggestions.js';
+import type { GithubLimitsTracker } from './githubLimitsTracker.js';
 import type { HoneypotTracker } from './honeypotTracker.js';
 import { hostDirectory } from './hostDirectory.js';
 import type { IssueBoardTracker } from './issueBoardTracker.js';
@@ -68,6 +69,7 @@ export interface ClientMessageContext {
   cloudSessions?: CloudSessionTracker;
   /** Current issue board, replayed on webviewReady (display data). */
   issueBoard?: IssueBoardTracker;
+  githubLimits?: GithubLimitsTracker;
   /** Honeypot tally, replayed on webviewReady (display data). */
   honeypot?: HoneypotTracker;
   store: AgentStateStore;
@@ -504,6 +506,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   if (ctx.tasks) send(ctx.tasks.currentMessage());
   if (ctx.cloudSessions) send(ctx.cloudSessions.currentMessage());
   if (ctx.issueBoard) send(ctx.issueBoard.currentMessage());
+  if (ctx.githubLimits) send(ctx.githubLimits.currentMessage());
   if (ctx.honeypot) send(ctx.honeypot.currentMessage());
 
   // 1. Provider capabilities (must arrive before any agent messages)

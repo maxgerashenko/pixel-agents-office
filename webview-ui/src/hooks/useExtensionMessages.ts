@@ -16,6 +16,7 @@ import {
 } from '../office/engine/issueBoard.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { setGhostHeadlessAgents as setRendererGhostHeadlessAgents } from '../office/engine/renderer.js';
+import { setSkyLimits } from '../office/engine/skyDish.js';
 import { skyTasksFromBoard } from '../office/engine/skyFromBoard.js';
 import { setSkyTasks } from '../office/engine/skyTasks.js';
 import { setFloorSprites } from '../office/floorTiles.js';
@@ -826,6 +827,21 @@ export function useExtensionMessages(
           latestCloudSessions = msg.sessions as CloudSessionView[];
           if (layoutReadyRef.current) syncCloudSessions(os, latestCloudSessions);
         }
+      } else if (msg.type === 'githubLimitsUpdate') {
+        const share = (limit: unknown): number | null => {
+          const l = limit as { used?: number; limit?: number } | undefined;
+          return l && typeof l.used === 'number' && typeof l.limit === 'number' && l.limit > 0
+            ? l.used / l.limit
+            : null;
+        };
+        const actions = share(msg.actions);
+        const api = share(msg.api);
+        // nothing known yet (no `gh`, signed out): the gauge stays hidden
+        setSkyLimits(
+          actions === null && api === null
+            ? null
+            : { actions: actions ?? 0, api: api ?? 0, tracking: msg.tracking === true },
+        );
       } else if (msg.type === 'issueBoardUpdate') {
         if (Array.isArray(msg.issues)) {
           setIssueBoard(msg.issues as IssueBoardCardView[]);

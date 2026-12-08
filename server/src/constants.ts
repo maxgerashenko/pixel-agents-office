@@ -244,3 +244,19 @@ export const CLOUD_SESSIONS_MAX = 8;
 export const CLOUD_SESSIONS_POLL_ENV = 'PIXEL_AGENTS_CLOUD_POLL';
 /** Where a cloud session's page lives; the id already starts with `session_`. */
 export const CLOUD_SESSION_URL_PREFIX = 'https://claude.ai/code/';
+
+/** GitHub limits gauge (the dish and the lamp mast): refresh cadence while a page is open. */
+export const GITHUB_LIMITS_POLL_INTERVAL_MS = 60_000;
+export const GITHUB_LIMITS_POLL_TIMEOUT_MS = 20_000;
+export const GITHUB_LIMITS_POLL_ENV = 'PIXEL_AGENTS_GITHUB_LIMITS_POLL';
+/** Overrides the included Actions minutes a month, for a plan the table below does not know. */
+export const GITHUB_LIMITS_ACTIONS_INCLUDED_ENV = 'PIXEL_AGENTS_ACTIONS_INCLUDED_MINUTES';
+/** Actions minutes a month that a GitHub plan includes (by `plan.name` from `gh api user`). */
+export const GITHUB_ACTIONS_INCLUDED_MINUTES: Readonly<Record<string, number>> = {
+  free: 2000,
+  pro: 3000,
+  team: 3000,
+  enterprise: 50_000,
+};
+/** The enhanced-billing usage endpoint's API version. */
+export const GITHUB_BILLING_API_VERSION = '2026-03-10';
