@@ -43,6 +43,8 @@ export function resendAgentActivity(
         toolId,
         status,
         toolName,
+        // A wait the user hasn't answered must survive a reload/reconnect.
+        permissionActive: agent.permissionSent || undefined,
       });
     }
 
@@ -63,6 +65,7 @@ export function resendAgentActivity(
         toolName,
         runInBackground: true,
         isTeammateSpawn: agent.teammateSpawnToolIds?.has(toolId) || undefined,
+        permissionActive: agent.permissionSent || undefined,
       });
     }
 

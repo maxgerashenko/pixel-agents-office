@@ -939,7 +939,29 @@ export function useExtensionMessages(
     };
     const unsubscribe = transport.onMessage(handler);
     transport.send({ type: 'webviewReady' });
-    return unsubscribe;
+    // A dropped socket (server restart, network blip) reconnects without a page
+    // reload. The server's replay only ADDS tool rows (deduped by toolId), so rows
+    // from before the drop would linger with their permission wait forever and keep
+    // "Needs you" lit. Drop them, then ask for the handshake again so the server's
+    // snapshot is the only truth.
+    let wasConnected = transport.state === 'connected';
+    const unsubscribeState = transport.onStateChange((state) => {
+      if (state !== 'connected') return;
+      if (wasConnected) return;
+      wasConnected = true;
+      setAgentTools({});
+      setSubagentTools({});
+      setAgentAwaitingInput({});
+      transport.send({ type: 'webviewReady' });
+    });
+    const markDisconnected = transport.onStateChange((state) => {
+      if (state === 'reconnecting' || state === 'disconnected') wasConnected = false;
+    });
+    return () => {
+      unsubscribe();
+      unsubscribeState();
+      markDisconnected();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getOfficeState]);
 
