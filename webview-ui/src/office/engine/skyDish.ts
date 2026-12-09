@@ -16,14 +16,13 @@ import {
   SKY_LIMITS_DISH_LIGHT_GLOW_COLOR,
   SKY_LIMITS_DISH_LIGHTS,
   SKY_LIMITS_DISH_SHADE,
-  SKY_LIMITS_DISH_X_SHARE,
+  SKY_LIMITS_GAP_UNITS,
   SKY_LIMITS_GREEN_BELOW,
   SKY_LIMITS_LAMP_COLORS,
   SKY_LIMITS_LAMP_OFF,
   SKY_LIMITS_LAMPS,
   SKY_LIMITS_MAST_BRACE,
   SKY_LIMITS_MAST_STEEL,
-  SKY_LIMITS_MAST_X_SHARE,
   SKY_LIMITS_PAD_SIDE,
   SKY_LIMITS_PAD_TOP,
   SKY_LIMITS_PIXEL_SCALE,
@@ -209,6 +208,22 @@ function drawMast(p: Pen, used: number, tracking: boolean, night: number, sec: n
 }
 
 /**
+ * Pure: where the dish and the mast stand (device px, their centres): a fixed gap apart at every
+ * zoom, centred in the forest strip left of the office. Null when the strip is too narrow to hold
+ * both (a big zoom pushes the office to the left edge), so the gauge never overlaps the office.
+ */
+export function gaugeCenters(
+  officeX: number,
+  gaugePx: number,
+): { dishX: number; mastX: number } | null {
+  const gap = SKY_LIMITS_GAP_UNITS * gaugePx;
+  const halfDish = (DISH_RADIUS * K + 4) * gaugePx;
+  if (officeX < gap + 2 * halfDish) return null;
+  const center = officeX / 2;
+  return { dishX: center - gap / 2, mastX: center + gap / 2 };
+}
+
+/**
  * Paint the gauge in the forest left of the office, below the horizon line and above the
  * cabin. `px` is device px per sprite px, `office` the office's pixel rect.
  */
@@ -221,14 +236,16 @@ export function paintSkyLimits(
   night: number,
 ): void {
   if (!limits || !office) return;
-  const pen = (share: number): Pen => ({
+  const spot = gaugeCenters(office.x, px * SKY_LIMITS_PIXEL_SCALE);
+  if (!spot) return;
+  const pen = (x: number): Pen => ({
     ctx,
     px: px * SKY_LIMITS_PIXEL_SCALE,
-    ox: Math.round((office.x * share) / px) * px,
+    ox: Math.round(x / px) * px,
     oy: Math.round((office.y + (h - office.y) * SKY_LIMITS_BASE_Y_SHARE) / px) * px,
   });
-  const dishPen = pen(SKY_LIMITS_DISH_X_SHARE);
-  const mastPen = pen(SKY_LIMITS_MAST_X_SHARE);
+  const dishPen = pen(spot.dishX);
+  const mastPen = pen(spot.mastX);
   // a small concrete pad under each, so they stand on the forest floor
   for (const q of [dishPen, mastPen]) {
     for (let x = -8; x <= 7; x++) {
