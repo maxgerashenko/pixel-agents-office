@@ -19,6 +19,7 @@ import {
   SERVER_REGISTRY_PROTOCOL_VERSION,
   SERVERS_DIR,
 } from './constants.js';
+import { GithubLimitsTracker } from './githubLimitsTracker.js';
 import { honeypotPortFromEnv, HoneypotTracker } from './honeypotTracker.js';
 import { createHttpServer } from './httpServer.js';
 import { IssueBoardTracker } from './issueBoardTracker.js';
@@ -63,6 +64,7 @@ export class PixelAgentsServer {
   private taskTracker: TaskTracker | null = null;
   private cloudSessionTracker: CloudSessionTracker | null = null;
   private issueBoardTracker: IssueBoardTracker | null = null;
+  private githubLimitsTracker: GithubLimitsTracker | null = null;
   private honeypotTracker: HoneypotTracker | null = null;
   private boardLabelSync: BoardLabelSync | null = null;
 
@@ -151,6 +153,7 @@ export class PixelAgentsServer {
     this.taskTracker = store ? new TaskTracker(store) : null;
     this.cloudSessionTracker = store ? new CloudSessionTracker(store) : null;
     this.issueBoardTracker = store ? new IssueBoardTracker(store) : null;
+    this.githubLimitsTracker = store ? new GithubLimitsTracker(store) : null;
     // Standalone only, and only when PIXEL_AGENTS_HONEYPOT_PORT names a port (default off).
     // The tracker itself always runs standalone: the real app reports to POST /api/honeypot
     // whether or not a decoy listens.
@@ -182,6 +185,7 @@ export class PixelAgentsServer {
       tasks: this.taskTracker ?? undefined,
       cloudSessions: this.cloudSessionTracker ?? undefined,
       issueBoard: this.issueBoardTracker ?? undefined,
+      githubLimits: this.githubLimitsTracker ?? undefined,
       honeypot: this.honeypotTracker ?? undefined,
       runtime: options?.runtime,
       staticDir: options?.staticDir,
@@ -238,6 +242,8 @@ export class PixelAgentsServer {
     this.cloudSessionTracker = null;
     this.issueBoardTracker?.dispose();
     this.issueBoardTracker = null;
+    this.githubLimitsTracker?.dispose();
+    this.githubLimitsTracker = null;
     this.honeypotTracker?.dispose();
     this.honeypotTracker = null;
     this.boardLabelSync?.dispose();

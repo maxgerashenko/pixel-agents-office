@@ -24,6 +24,7 @@ import {
   WS_CLOSE_FORBIDDEN_ORIGIN,
   WS_CLOSE_UNAUTHORIZED,
 } from './constants.js';
+import type { GithubLimitsTracker } from './githubLimitsTracker.js';
 import type { HoneypotTracker } from './honeypotTracker.js';
 import type { IssueBoardTracker } from './issueBoardTracker.js';
 import type { TaskTracker } from './taskTracker.js';
@@ -65,6 +66,8 @@ export interface HttpServerOptions {
   cloudSessions?: CloudSessionTracker;
   /** Issue board for the whiteboard's big view; absent = an empty board. */
   issueBoard?: IssueBoardTracker;
+  /** The dish and lamp mast's GitHub limits; absent = the gauge is not drawn. */
+  githubLimits?: GithubLimitsTracker;
   /** Decoy server tally for the red label and the burning house; absent = no honeypot. */
   honeypot?: HoneypotTracker;
   /** Callback when a hook event is received */
@@ -294,6 +297,7 @@ function registerWebSocketRoute(
     const releaseTasksViewer = options.tasks?.addViewer();
     const releaseCloudViewer = options.cloudSessions?.addViewer();
     const releaseIssueBoardViewer = options.issueBoard?.addViewer();
+    const releaseGithubLimitsViewer = options.githubLimits?.addViewer();
 
     // Pipe store events to WebSocket client
     const onAgentAdded = (id: number, agent: AgentState) => {
@@ -343,6 +347,7 @@ function registerWebSocketRoute(
           tasks: options.tasks,
           cloudSessions: options.cloudSessions,
           issueBoard: options.issueBoard,
+          githubLimits: options.githubLimits,
           honeypot: options.honeypot,
         });
       } catch {
@@ -357,6 +362,7 @@ function registerWebSocketRoute(
       releaseUsageViewer?.();
       releaseTasksViewer?.();
       releaseCloudViewer?.();
+      releaseGithubLimitsViewer?.();
       releaseIssueBoardViewer?.();
     });
   });
