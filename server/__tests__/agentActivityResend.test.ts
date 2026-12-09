@@ -80,6 +80,22 @@ describe('resendAgentActivity', () => {
     });
   });
 
+  it('replays an unanswered permission wait on the tool rows', () => {
+    const store = new AgentStateStore();
+    store.set(
+      1,
+      createTestAgent({
+        id: 1,
+        permissionSent: true,
+        activeToolStatuses: new Map([['tool-1', 'Running']]),
+        activeToolNames: new Map([['tool-1', 'Bash']]),
+      }),
+    );
+    const sent: Array<Record<string, unknown>> = [];
+    resendAgentActivity((msg) => sent.push(msg), store);
+    expect(sent[0]).toMatchObject({ type: 'agentToolStart', permissionActive: true });
+  });
+
   it('handles background tools with flags and promoted skip logic', () => {
     const store = new AgentStateStore();
     // Lead with three background tools: unnamed, named spawn, and promoted
