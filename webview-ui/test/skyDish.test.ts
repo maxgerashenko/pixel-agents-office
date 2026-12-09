@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { SKY_LIMITS_LAMP_COLORS } from '../src/constants.js';
+import {
+  SKY_LIMITS_BASE_Y_SHARE,
+  SKY_LIMITS_LAMP_COLORS,
+  SKY_LIMITS_SIZE_SHARE,
+} from '../src/constants.js';
 import { lampColor, litCount } from '../src/office/engine/skyDish.js';
 
 describe('sky limits gauge', () => {
@@ -15,5 +19,10 @@ describe('sky limits gauge', () => {
     expect(litCount(0.04, 10)).toBe(0);
     expect(litCount(2, 10)).toBe(10);
     expect(litCount(-1, 10)).toBe(0);
+  });
+
+  it('stands in the upper quarter of the forest strip, close to the horizon, and small', () => {
+    expect(SKY_LIMITS_BASE_Y_SHARE).toBe(0.25);
+    expect(SKY_LIMITS_SIZE_SHARE).toBeCloseTo(0.8 / 1.5, 5);
   });
 });

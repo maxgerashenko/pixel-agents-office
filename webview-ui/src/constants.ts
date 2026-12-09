@@ -1563,12 +1563,12 @@ export const HONEYPOT_COUNTER_MAX = 999;
 /** One gauge pixel is this many sprite pixels, like the office furniture. */
 export const SKY_LIMITS_PIXEL_SCALE = 2;
 /** The gauge's design coordinates are drawn at this share, to sit in proportion with the cabin. */
-export const SKY_LIMITS_SIZE_SHARE = 0.8;
+export const SKY_LIMITS_SIZE_SHARE = 0.8 / 1.5;
 /** Where the gauge stands: the dish and the mast as shares of the forest's width left of the office. */
 export const SKY_LIMITS_DISH_X_SHARE = 0.4;
 export const SKY_LIMITS_MAST_X_SHARE = 0.83;
 /** The gauge's base, as a share of the way down from the office roofline to the canvas bottom. */
-export const SKY_LIMITS_BASE_Y_SHARE = 0.5;
+export const SKY_LIMITS_BASE_Y_SHARE = 0.25;
 export const SKY_LIMITS_LAMPS = 10;
 export const SKY_LIMITS_DISH_LIGHTS = 10;
 export const SKY_LIMITS_BLINK_RATE = 1.6;
