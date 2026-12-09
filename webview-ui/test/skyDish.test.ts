@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SKY_LIMITS_BASE_Y_SHARE,
+  SKY_LIMITS_GAP_UNITS,
   SKY_LIMITS_LAMP_COLORS,
   SKY_LIMITS_SIZE_SHARE,
 } from '../src/constants.js';
-import { lampColor, litCount } from '../src/office/engine/skyDish.js';
+import { gaugeCenters, lampColor, litCount } from '../src/office/engine/skyDish.js';
 
 describe('sky limits gauge', () => {
   it('colours lamps green, then amber, then red as the share climbs', () => {
@@ -24,5 +25,17 @@ describe('sky limits gauge', () => {
   it('stands in the upper quarter of the forest strip, close to the horizon, and small', () => {
     expect(SKY_LIMITS_BASE_Y_SHARE).toBe(0.25);
     expect(SKY_LIMITS_SIZE_SHARE).toBeCloseTo(0.8 / 1.5, 5);
+  });
+
+  it('keeps the dish and mast the same number of gauge pixels apart at every zoom', () => {
+    for (const gaugePx of [2, 4, 6]) {
+      const spot = gaugeCenters(1000, gaugePx);
+      expect(spot).not.toBeNull();
+      expect((spot!.mastX - spot!.dishX) / gaugePx).toBe(SKY_LIMITS_GAP_UNITS);
+    }
+  });
+
+  it('hides the gauge when the forest strip is too narrow for both', () => {
+    expect(gaugeCenters(60, 4)).toBeNull();
   });
 });
