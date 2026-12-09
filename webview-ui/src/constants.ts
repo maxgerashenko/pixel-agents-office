@@ -1566,7 +1566,7 @@ export const SKY_LIMITS_PIXEL_SCALE = 2;
 export const SKY_LIMITS_SIZE_SHARE = 0.8 / 1.5;
 /** The dish and the mast stand this many gauge pixels apart at every zoom (a fixed distance, so
  *  it grows and shrinks with the zoom like the sprites), centred in the forest left of the office. */
-export const SKY_LIMITS_GAP_UNITS = 26;
+export const SKY_LIMITS_GAP_UNITS = 15;
 /** The gauge's base, as a share of the way down from the office roofline to the canvas bottom. */
 export const SKY_LIMITS_BASE_Y_SHARE = 0.25;
 export const SKY_LIMITS_LAMPS = 10;

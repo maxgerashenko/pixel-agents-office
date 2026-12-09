@@ -35,6 +35,13 @@ describe('sky limits gauge', () => {
     }
   });
 
+  it('keeps the dish clear of the mast: closer than before, never overlapping', () => {
+    // the widest dish reach (radius) plus the mast's half width, in gauge pixels
+    const reach = (18 + 4) * SKY_LIMITS_SIZE_SHARE;
+    expect(SKY_LIMITS_GAP_UNITS).toBeLessThan(26);
+    expect(SKY_LIMITS_GAP_UNITS).toBeGreaterThan(reach);
+  });
+
   it('hides the gauge when the forest strip is too narrow for both', () => {
     expect(gaugeCenters(60, 4)).toBeNull();
   });
