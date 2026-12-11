@@ -24,3 +24,35 @@ export function agentsNeedingPermission(
 export function needsYouSkyIsNight(t: number): boolean {
   return skyAt(t).starAlpha >= 0.5;
 }
+
+/** One line of the needs-you log: who is stuck and on which tool. */
+export interface NeedsYouEntry {
+  id: number;
+  name: string;
+  /** The open tool's status text, e.g. "Running: gh run watch". */
+  tool: string;
+}
+
+interface ToolLine extends ToolRow {
+  status: string;
+}
+
+/** The log's rows, in agent id order: each agent with a permission prompt open, with the tool it waits on. */
+export function needsYouEntries(
+  agentTools: Readonly<Record<number, readonly ToolLine[] | undefined>>,
+  getName: (agentId: number) => string,
+): NeedsYouEntry[] {
+  const entries: NeedsYouEntry[] = [];
+  for (const [key, tools] of Object.entries(agentTools)) {
+    const open = tools?.find((t) => t.permissionWait && !t.done);
+    if (open) entries.push({ id: Number(key), name: getName(Number(key)), tool: open.status });
+  }
+  return entries.sort((a, b) => a.id - b.id);
+}
+
+/** "42s" under a minute, then "3m 05s". */
+export function formatWait(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  if (total < 60) return `${total}s`;
+  return `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, '0')}s`;
+}

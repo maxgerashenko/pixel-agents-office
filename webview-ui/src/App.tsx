@@ -14,8 +14,9 @@ import { IntroBubble } from './components/IntroBubble.js';
 import { MergeCelebration } from './components/MergeCelebration.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
 import { MusicButton } from './components/MusicButton.js';
-import { agentsNeedingPermission } from './components/needsYou.js';
+import { agentsNeedingPermission, needsYouEntries } from './components/needsYou.js';
 import { NeedsYouEdge } from './components/NeedsYouEdge.js';
+import { NeedsYouLog } from './components/NeedsYouLog.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { SkyFastForwardButton } from './components/SkyFastForwardButton.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
@@ -979,6 +980,12 @@ function App() {
       }
     >
       <NeedsYouEdge agentIds={needsYouIds} />
+      {!isMobile && (
+        <NeedsYouLog
+          entries={needsYouEntries(agentTools, terminalDrawer.getName)}
+          onSelect={handleCardSelect}
+        />
+      )}
       {/* Usage strip: a full-width row at the top that TAKES layout space (it is
           nothing, and takes none, until a status-line tap reports a live
           window). Mobile stacks it above the sliding track, so it stays put
