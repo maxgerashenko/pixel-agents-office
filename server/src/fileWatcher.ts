@@ -40,6 +40,8 @@ import {
   FILE_WATCHER_POLL_INTERVAL_MS,
   GLOBAL_SCAN_ACTIVE_MAX_AGE_MS,
   GLOBAL_SCAN_ACTIVE_MIN_SIZE,
+  PICKER_CWD_MARKER,
+  PICKER_PROJECT_DIR_MARKER,
   PROJECT_SCAN_INTERVAL_MS,
   WORKTREE_CWD_MARKER,
   WORKTREE_PROJECT_DIR_MARKER,
@@ -1098,16 +1100,19 @@ export function adoptExternalSessionFromHook(
 }
 
 /**
- * True when a session belongs to a CLI worktree (cwd under the worktrees dir, or a
- * project-dir hash containing the worktrees marker). Such sessions are not adopted:
- * the office shows only fixed, named characters.
+ * True when a session must not be adopted: it belongs to a CLI worktree, or to a picker
+ * run folder (cwd under the marker dir, or a project-dir hash containing the marker).
+ * The office shows only fixed, named characters; picker runs are already drawn under
+ * their fixed names by synthetic hook sessions.
  */
-export function isWorktreeSession(opts: { cwd?: string; projectDir?: string }): boolean {
+export function isHiddenSession(opts: { cwd?: string; projectDir?: string }): boolean {
   const cwd = (opts.cwd ?? '').replace(/\\/g, '/');
-  if (cwd.includes(WORKTREE_CWD_MARKER)) return true;
+  if (cwd.includes(WORKTREE_CWD_MARKER) || cwd.includes(PICKER_CWD_MARKER)) return true;
   const dirName =
     (opts.projectDir ?? '').replace(/\\/g, '/').split('/').filter(Boolean).pop() ?? '';
-  return dirName.includes(WORKTREE_PROJECT_DIR_MARKER);
+  return (
+    dirName.includes(WORKTREE_PROJECT_DIR_MARKER) || dirName.includes(PICKER_PROJECT_DIR_MARKER)
+  );
 }
 
 function adoptExternalSession(
@@ -1124,9 +1129,9 @@ function adoptExternalSession(
   directoryName?: string,
   cwd?: string,
 ): void {
-  if (isWorktreeSession({ cwd, projectDir })) {
+  if (isHiddenSession({ cwd, projectDir })) {
     console.log(
-      `[Pixel Agents] Skipping worktree session ${path.basename(jsonlFile)} (${path.basename(projectDir)})`,
+      `[Pixel Agents] Skipping hidden (worktree or picker) session ${path.basename(jsonlFile)} (${path.basename(projectDir)})`,
     );
     return;
   }

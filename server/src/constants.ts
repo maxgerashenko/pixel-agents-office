@@ -23,6 +23,11 @@ export const CLEAR_IDLE_THRESHOLD_MS = 2000;
 export const WORKTREE_CWD_MARKER = '/.claude/worktrees/';
 /** ...or the project-dir hash contains this (path separators become dashes) */
 export const WORKTREE_PROJECT_DIR_MARKER = '--claude-worktrees-';
+/** Picker run folders are not adopted either (pixel.py already draws those sessions under
+ *  fixed names): cwd contains this (forward slashes) */
+export const PICKER_CWD_MARKER = '/.cache/mac-picker/';
+/** ...or the project-dir hash contains this ('/' and '.' become '-') */
+export const PICKER_PROJECT_DIR_MARKER = '--cache-mac-picker-';
 export const EXTERNAL_SCAN_INTERVAL_MS = 3000;
 /** Only adopt JSONL files modified within this window */
 export const EXTERNAL_ACTIVE_THRESHOLD_MS = 120_000; // 2 minutes
