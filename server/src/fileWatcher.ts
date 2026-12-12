@@ -40,7 +40,11 @@ import {
   FILE_WATCHER_POLL_INTERVAL_MS,
   GLOBAL_SCAN_ACTIVE_MAX_AGE_MS,
   GLOBAL_SCAN_ACTIVE_MIN_SIZE,
+  PICKER_CWD_MARKER,
+  PICKER_PROJECT_DIR_MARKER,
   PROJECT_SCAN_INTERVAL_MS,
+  WORKTREE_CWD_MARKER,
+  WORKTREE_PROJECT_DIR_MARKER,
 } from './constants.js';
 import { seedContextUsage } from './contextUsage.js';
 import type { DismissalTracker } from './dismissalTracker.js';
@@ -1053,6 +1057,7 @@ export function adoptExternalSessionFromHook(
       permissionTimers,
       persistAgents,
       directoryName,
+      cwd,
     );
 
     const adoptedAgent = [...agents.values()].find((a) => pathsMatch(a.jsonlFile, transcriptPath));
@@ -1094,6 +1099,22 @@ export function adoptExternalSessionFromHook(
   }
 }
 
+/**
+ * True when a session must not be adopted: it belongs to a CLI worktree, or to a picker
+ * run folder (cwd under the marker dir, or a project-dir hash containing the marker).
+ * The office shows only fixed, named characters; picker runs are already drawn under
+ * their fixed names by synthetic hook sessions.
+ */
+export function isHiddenSession(opts: { cwd?: string; projectDir?: string }): boolean {
+  const cwd = (opts.cwd ?? '').replace(/\\/g, '/');
+  if (cwd.includes(WORKTREE_CWD_MARKER) || cwd.includes(PICKER_CWD_MARKER)) return true;
+  const dirName =
+    (opts.projectDir ?? '').replace(/\\/g, '/').split('/').filter(Boolean).pop() ?? '';
+  return (
+    dirName.includes(WORKTREE_PROJECT_DIR_MARKER) || dirName.includes(PICKER_PROJECT_DIR_MARKER)
+  );
+}
+
 function adoptExternalSession(
   jsonlFile: string,
   projectDir: string,
@@ -1106,7 +1127,14 @@ function adoptExternalSession(
 
   persistAgents: () => void,
   directoryName?: string,
+  cwd?: string,
 ): void {
+  if (isHiddenSession({ cwd, projectDir })) {
+    console.log(
+      `[Pixel Agents] Skipping hidden (worktree or picker) session ${path.basename(jsonlFile)} (${path.basename(projectDir)})`,
+    );
+    return;
+  }
   const id = nextAgentIdRef.current++;
   // Decide whether to replay the existing file content or skip to its end.
   //
