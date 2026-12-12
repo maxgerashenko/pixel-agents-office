@@ -19,6 +19,10 @@ export const TEXT_IDLE_DELAY_MS = 5000;
 export const CLEAR_IDLE_THRESHOLD_MS = 2000;
 
 // ── External Session Detection ──────────────────────────────
+/** Worktree sessions are not adopted: cwd contains this (forward slashes) */
+export const WORKTREE_CWD_MARKER = '/.claude/worktrees/';
+/** ...or the project-dir hash contains this (path separators become dashes) */
+export const WORKTREE_PROJECT_DIR_MARKER = '--claude-worktrees-';
 export const EXTERNAL_SCAN_INTERVAL_MS = 3000;
 /** Only adopt JSONL files modified within this window */
 export const EXTERNAL_ACTIVE_THRESHOLD_MS = 120_000; // 2 minutes

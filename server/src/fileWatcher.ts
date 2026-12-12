@@ -41,6 +41,8 @@ import {
   GLOBAL_SCAN_ACTIVE_MAX_AGE_MS,
   GLOBAL_SCAN_ACTIVE_MIN_SIZE,
   PROJECT_SCAN_INTERVAL_MS,
+  WORKTREE_CWD_MARKER,
+  WORKTREE_PROJECT_DIR_MARKER,
 } from './constants.js';
 import { seedContextUsage } from './contextUsage.js';
 import type { DismissalTracker } from './dismissalTracker.js';
@@ -1053,6 +1055,7 @@ export function adoptExternalSessionFromHook(
       permissionTimers,
       persistAgents,
       directoryName,
+      cwd,
     );
 
     const adoptedAgent = [...agents.values()].find((a) => pathsMatch(a.jsonlFile, transcriptPath));
@@ -1094,6 +1097,19 @@ export function adoptExternalSessionFromHook(
   }
 }
 
+/**
+ * True when a session belongs to a CLI worktree (cwd under the worktrees dir, or a
+ * project-dir hash containing the worktrees marker). Such sessions are not adopted:
+ * the office shows only fixed, named characters.
+ */
+export function isWorktreeSession(opts: { cwd?: string; projectDir?: string }): boolean {
+  const cwd = (opts.cwd ?? '').replace(/\\/g, '/');
+  if (cwd.includes(WORKTREE_CWD_MARKER)) return true;
+  const dirName =
+    (opts.projectDir ?? '').replace(/\\/g, '/').split('/').filter(Boolean).pop() ?? '';
+  return dirName.includes(WORKTREE_PROJECT_DIR_MARKER);
+}
+
 function adoptExternalSession(
   jsonlFile: string,
   projectDir: string,
@@ -1106,7 +1122,14 @@ function adoptExternalSession(
 
   persistAgents: () => void,
   directoryName?: string,
+  cwd?: string,
 ): void {
+  if (isWorktreeSession({ cwd, projectDir })) {
+    console.log(
+      `[Pixel Agents] Skipping worktree session ${path.basename(jsonlFile)} (${path.basename(projectDir)})`,
+    );
+    return;
+  }
   const id = nextAgentIdRef.current++;
   // Decide whether to replay the existing file content or skip to its end.
   //
