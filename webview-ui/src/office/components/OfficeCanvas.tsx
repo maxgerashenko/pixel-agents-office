@@ -24,6 +24,7 @@ import type {
   SelectionRenderState,
 } from '../engine/renderer.js';
 import { renderFrame } from '../engine/renderer.js';
+import { skyDataCenterAt } from '../engine/skyDish.js';
 import { skyMoonAt, toggleNightLineStyle } from '../engine/skyDraw.js';
 import { getSkyTasks, skyAirfieldAt } from '../engine/skyTasks.js';
 import { isWhiteboard, whiteboardPlates } from '../engine/whiteboard.js';
@@ -73,6 +74,8 @@ interface OfficeCanvasProps {
   /** A tap on a whiteboard (view mode): App lists the active tasks. */
   /** A tap on something that shows the board; `blocked` when it landed on the mission screen's Blocked count. */
   onWhiteboardTap?: (view?: 'blocked') => void;
+  /** A tap on the data center in the forest: App opens the attack log. */
+  onDataCenterTap?: () => void;
 }
 
 export function OfficeCanvas({
@@ -95,6 +98,7 @@ export function OfficeCanvas({
   activeAreaLabel,
   tapSelectsFirst = false,
   onWhiteboardTap,
+  onDataCenterTap,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -450,6 +454,7 @@ export function OfficeCanvas({
           hitId === null &&
           petId === null &&
           ((onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) ||
+            (onDataCenterTap && skyDataCenterAt(pos.deviceX, pos.deviceY)) ||
             skyMoonAt(pos.deviceX, pos.deviceY))
             ? 'pointer'
             : cursor;
@@ -469,6 +474,7 @@ export function OfficeCanvas({
       hitTestRotateButton,
       clampPan,
       onWhiteboardTap,
+      onDataCenterTap,
     ],
   );
 
@@ -696,6 +702,12 @@ export function OfficeCanvas({
         return;
       }
 
+      // The data center: show the attack log
+      if (onDataCenterTap && skyDataCenterAt(pos.deviceX, pos.deviceY)) {
+        onDataCenterTap();
+        return;
+      }
+
       // The airfield: show the board
       if (onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) {
         onWhiteboardTap();
@@ -739,7 +751,15 @@ export function OfficeCanvas({
         officeState.cameraFollowId = null;
       }
     },
-    [officeState, onClick, screenToWorld, screenToTile, tapSelectsFirst, onWhiteboardTap],
+    [
+      officeState,
+      onClick,
+      screenToWorld,
+      screenToTile,
+      tapSelectsFirst,
+      onWhiteboardTap,
+      onDataCenterTap,
+    ],
   );
 
   const handleClick = useCallback(
