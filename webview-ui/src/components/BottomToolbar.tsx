@@ -40,6 +40,18 @@ export function BottomToolbar({
 }: BottomToolbarProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const launchRef = useRef<HTMLDivElement>(null);
+  // The third sign (+ Agent) hides while the cabin is idle and shows while it is active: the
+  // pointer is over the cabin or the sign, the launch drawer is open, or the roof was tapped
+  // (touch has no hover).
+  const [peek, setPeek] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const peekTimer = useRef<number | null>(null);
+  const setPeekNow = (on: boolean) => {
+    if (peekTimer.current !== null) window.clearTimeout(peekTimer.current);
+    peekTimer.current = null;
+    if (on) setPeek(true);
+    else peekTimer.current = window.setTimeout(() => setPeek(false), 500);
+  };
 
   // Close the launch drawer on outside press (the dropdown convention here).
   useEffect(() => {
@@ -81,7 +93,15 @@ export function BottomToolbar({
       <div
         className="absolute bottom-6 left-6 z-44 cabin"
         style={{ backgroundImage: `url(${cabinUrl})` }}
+        onMouseEnter={() => setPeekNow(true)}
+        onMouseLeave={() => setPeekNow(false)}
       >
+        <button
+          className="cabin-roof"
+          title="Show or hide + Agent"
+          aria-label="Show or hide + Agent"
+          onClick={() => setPinned((v) => !v)}
+        />
         <div className="cabin-slot" data-floor="mid">
           {layout}
         </div>
@@ -89,7 +109,14 @@ export function BottomToolbar({
           {settings}
         </div>
       </div>
-      <div className="z-44 cabin-agent">{agent}</div>
+      <div
+        className="z-44 cabin-agent"
+        data-shown={peek || pinned || isDrawerOpen}
+        onMouseEnter={() => setPeekNow(true)}
+        onMouseLeave={() => setPeekNow(false)}
+      >
+        {agent}
+      </div>
     </>
   );
 

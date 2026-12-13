@@ -195,6 +195,27 @@
     justify-content: center;
     pointer-events: none;
   }
+  .cabin-agent {
+    transition:
+      opacity 0.15s,
+      transform 0.15s;
+  }
+  .cabin-agent[data-shown='false'] {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  /* The roof is a tap target that pins the + Agent sign open (touch has no hover). */
+  .cabin-roof {
+    position: absolute;
+    left: 8px;
+    top: 0;
+    width: 108px;
+    height: 56px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    pointer-events: auto;
+  }
   .cabin-agent-wrap {
     position: relative;
   }
