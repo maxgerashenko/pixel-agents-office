@@ -1402,6 +1402,9 @@ export const WHITEBOARD_PLATE_COLOR = '#efebe8';
 /** How often the open list re-reads the board, ms. */
 export const WHITEBOARD_REFRESH_MS = 1000;
 export const WHITEBOARD_MODAL_Z_INDEX = 52;
+export const ATTACK_LOG_MODAL_Z_INDEX = 52;
+/** The attack log re-reads its ages this often while open. */
+export const ATTACK_LOG_REFRESH_MS = 1000;
 /** The board's Blocked graph: an issue's box, the gaps between columns and rows, an arrow's head (CSS px). */
 export const BLOCKED_GRAPH_NODE_W = 150;
 export const BLOCKED_GRAPH_NODE_H = 64;
