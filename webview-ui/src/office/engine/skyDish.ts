@@ -43,7 +43,41 @@ export interface SkyLimits {
   tracking: boolean;
 }
 
+/** One GitHub limit as the server reports it. */
+export interface SkyLimitDetail {
+  used: number;
+  limit: number;
+  /** ms since the epoch; absent for a monthly allowance */
+  resetsAt?: number;
+}
+
+/** The numbers behind the gauge, for the usage dashboard a tap on it opens. */
+export interface SkyLimitsDetail {
+  actions: SkyLimitDetail | null;
+  api: SkyLimitDetail | null;
+  tracking: boolean;
+}
+
 let limits: SkyLimits | null = null;
+let limitsDetail: SkyLimitsDetail | null = null;
+let gaugeHit: { x0: number; x1: number; y0: number; y1: number } | null = null;
+
+/** Set the raw numbers the dashboard shows (null = unknown). */
+export function setSkyLimitsDetail(next: SkyLimitsDetail | null): void {
+  limitsDetail = next;
+}
+
+export function getSkyLimitsDetail(): SkyLimitsDetail | null {
+  return limitsDetail;
+}
+
+/** Whether a device-pixel point is on the dish or the mast: a tap there opens the dashboard. */
+export function skyLimitsAt(deviceX: number, deviceY: number): boolean {
+  const h = gaugeHit;
+  return (
+    !!limits && !!h && deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1
+  );
+}
 
 /** Set what the gauge shows (null = hide it). */
 export function setSkyLimits(next: SkyLimits | null): void {
@@ -239,6 +273,7 @@ export function paintSkyLimits(
   sec: number,
   night: number,
 ): void {
+  gaugeHit = null;
   if (!limits || !office) return;
   const spot = gaugeCenters(office.x, px * SKY_LIMITS_PIXEL_SCALE);
   if (!spot) return;
@@ -248,6 +283,15 @@ export function paintSkyLimits(
     ox: Math.round(x / px) * px,
     oy: Math.round((horizonY + GAUGE_HEIGHT_UNITS * K * px * SKY_LIMITS_PIXEL_SCALE) / px) * px,
   });
+  const gp = px * SKY_LIMITS_PIXEL_SCALE;
+  const baseY = Math.round((office.y + (h - office.y) * SKY_LIMITS_BASE_Y_SHARE) / px) * px;
+  const halfW = (DISH_RADIUS * K + 4) * gp;
+  gaugeHit = {
+    x0: spot.dishX - halfW,
+    x1: spot.mastX + halfW,
+    y0: baseY - (DISH_RADIUS * 2 + 8) * K * gp,
+    y1: baseY + 4 * K * gp,
+  };
   const dishPen = pen(spot.dishX);
   const mastPen = pen(spot.mastX);
   // a small concrete pad under each, so they stand on the forest floor

@@ -24,6 +24,7 @@ import type {
   SelectionRenderState,
 } from '../engine/renderer.js';
 import { renderFrame } from '../engine/renderer.js';
+import { skyLimitsAt } from '../engine/skyDish.js';
 import { skyMoonAt, skyVillageAt, toggleNightLineStyle } from '../engine/skyDraw.js';
 import { getSkyTasks, skyAirfieldAt } from '../engine/skyTasks.js';
 import { isWhiteboard, whiteboardPlates } from '../engine/whiteboard.js';
@@ -73,6 +74,8 @@ interface OfficeCanvasProps {
   /** A tap on a whiteboard (view mode): App lists the active tasks. */
   /** A tap on something that shows the board; `blocked` when it landed on the mission screen's Blocked count. */
   onWhiteboardTap?: (view?: 'blocked') => void;
+  /** A tap on the GitHub limits dish or mast */
+  onLimitsTap?: () => void;
   /** A tap on the village houses on the horizon: App opens the attack log. */
   onVillageTap?: () => void;
 }
@@ -97,6 +100,7 @@ export function OfficeCanvas({
   activeAreaLabel,
   tapSelectsFirst = false,
   onWhiteboardTap,
+  onLimitsTap,
   onVillageTap,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -453,6 +457,7 @@ export function OfficeCanvas({
           hitId === null &&
           petId === null &&
           ((onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) ||
+            (onLimitsTap && skyLimitsAt(pos.deviceX, pos.deviceY)) ||
             (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) ||
             skyMoonAt(pos.deviceX, pos.deviceY))
             ? 'pointer'
@@ -473,6 +478,7 @@ export function OfficeCanvas({
       hitTestRotateButton,
       clampPan,
       onWhiteboardTap,
+      onLimitsTap,
       onVillageTap,
     ],
   );
@@ -701,6 +707,12 @@ export function OfficeCanvas({
         return;
       }
 
+      // The dish and the mast: show the usage dashboard
+      if (onLimitsTap && skyLimitsAt(pos.deviceX, pos.deviceY)) {
+        onLimitsTap();
+        return;
+      }
+
       // The village houses: show the attack log
       if (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) {
         onVillageTap();
@@ -757,6 +769,7 @@ export function OfficeCanvas({
       screenToTile,
       tapSelectsFirst,
       onWhiteboardTap,
+      onLimitsTap,
       onVillageTap,
     ],
   );

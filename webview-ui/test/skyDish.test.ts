@@ -6,7 +6,14 @@ import {
   SKY_LIMITS_LAMP_COLORS,
   SKY_LIMITS_SIZE_SHARE,
 } from '../src/constants.js';
-import { gaugeCenters, lampColor, litCount } from '../src/office/engine/skyDish.js';
+import {
+  gaugeCenters,
+  getSkyLimitsDetail,
+  lampColor,
+  litCount,
+  setSkyLimitsDetail,
+  skyLimitsAt,
+} from '../src/office/engine/skyDish.js';
 
 describe('sky limits gauge', () => {
   it('colours lamps green, then amber, then red as the share climbs', () => {
@@ -44,5 +51,11 @@ describe('sky limits gauge', () => {
 
   it('hides the gauge when the forest strip is too narrow for both', () => {
     expect(gaugeCenters(60, 4)).toBeNull();
+  });
+
+  it('opens no dashboard from an unpainted gauge, and keeps the raw numbers it is given', () => {
+    expect(skyLimitsAt(10, 10)).toBe(false);
+    setSkyLimitsDetail({ actions: { used: 5, limit: 10 }, api: null, tracking: true });
+    expect(getSkyLimitsDetail()?.actions?.used).toBe(5);
   });
 });

@@ -16,7 +16,7 @@ import {
 } from '../office/engine/issueBoard.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { setGhostHeadlessAgents as setRendererGhostHeadlessAgents } from '../office/engine/renderer.js';
-import { setSkyLimits } from '../office/engine/skyDish.js';
+import { setSkyLimits, setSkyLimitsDetail, type SkyLimitDetail } from '../office/engine/skyDish.js';
 import { skyTasksFromBoard } from '../office/engine/skyFromBoard.js';
 import { setSkyTasks } from '../office/engine/skyTasks.js';
 import { setFloorSprites } from '../office/floorTiles.js';
@@ -834,6 +834,15 @@ export function useExtensionMessages(
             ? l.used / l.limit
             : null;
         };
+        const detail = (limit: unknown): SkyLimitDetail | null => {
+          const l = limit as SkyLimitDetail | undefined;
+          return l && typeof l.used === 'number' && typeof l.limit === 'number' ? l : null;
+        };
+        setSkyLimitsDetail({
+          actions: detail(msg.actions),
+          api: detail(msg.api),
+          tracking: msg.tracking === true,
+        });
         const actions = share(msg.actions);
         const api = share(msg.api);
         // nothing known yet (no `gh`, signed out): the gauge stays hidden
