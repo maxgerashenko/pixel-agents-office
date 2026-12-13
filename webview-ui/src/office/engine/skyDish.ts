@@ -284,7 +284,7 @@ export function paintSkyLimits(
     oy: Math.round((horizonY + GAUGE_HEIGHT_UNITS * K * px * SKY_LIMITS_PIXEL_SCALE) / px) * px,
   });
   const gp = px * SKY_LIMITS_PIXEL_SCALE;
-  const baseY = Math.round((office.y + (h - office.y) * SKY_LIMITS_BASE_Y_SHARE) / px) * px;
+  const baseY = pen(0).oy;
   const halfW = (DISH_RADIUS * K + 4) * gp;
   gaugeHit = {
     x0: spot.dishX - halfW,

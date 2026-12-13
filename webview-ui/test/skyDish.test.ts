@@ -11,6 +11,8 @@ import {
   getSkyLimitsDetail,
   lampColor,
   litCount,
+  paintSkyLimits,
+  setSkyLimits,
   setSkyLimitsDetail,
   skyLimitsAt,
 } from '../src/office/engine/skyDish.js';
@@ -57,5 +59,19 @@ describe('sky limits gauge', () => {
     expect(skyLimitsAt(10, 10)).toBe(false);
     setSkyLimitsDetail({ actions: { used: 5, limit: 10 }, api: null, tracking: true });
     expect(getSkyLimitsDetail()?.actions?.used).toBe(5);
+  });
+
+  it('puts the tap area on the painted dish and mast', () => {
+    const ctx = new Proxy({}, { get: () => () => undefined, set: () => true });
+    setSkyLimits({ actions: 0.5, api: 0.5, tracking: true });
+    const office = { x: 900, y: 400, w: 600, h: 500 };
+    paintSkyLimits(ctx as unknown as CanvasRenderingContext2D, 300, 4, office, 0, 0);
+    const spot = gaugeCenters(office.x, 4 * 2);
+    expect(spot).not.toBeNull();
+    const inside = (spot?.dishX ?? 0) + 1;
+    let hit = false;
+    for (let y = 300; y < 700 && !hit; y += 4) hit = skyLimitsAt(inside, y);
+    expect(hit).toBe(true);
+    expect(skyLimitsAt(office.x + 10, 350)).toBe(false);
   });
 });
