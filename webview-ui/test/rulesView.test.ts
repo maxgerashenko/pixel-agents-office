@@ -17,4 +17,14 @@ describe('rules view tiers', () => {
       }
     }
   });
+
+  it('lists every item in full, with no "and N more" placeholder', () => {
+    for (const tier of RULES_TIERS) {
+      for (const e of tier.entries) {
+        for (const item of e.items) expect(item).not.toMatch(/^and \d+ more/i);
+      }
+    }
+    const log = RULES_TIERS[0].entries.find((e) => e.name === 'session.log');
+    expect(log?.items.length).toBeGreaterThan(10);
+  });
 });
