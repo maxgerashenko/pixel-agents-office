@@ -60,6 +60,13 @@ export interface SkyLimitsDetail {
 
 let limits: SkyLimits | null = null;
 let limitsDetail: SkyLimitsDetail | null = null;
+let dataCenterHit: { x0: number; x1: number; y0: number; y1: number } | null = null;
+
+/** Whether a device-pixel point is on the data center: a tap there opens its rules view. */
+export function skyDataCenterAt(deviceX: number, deviceY: number): boolean {
+  const h = dataCenterHit;
+  return !!h && deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1;
+}
 let gaugeHit: { x0: number; x1: number; y0: number; y1: number } | null = null;
 
 /** Set the raw numbers the dashboard shows (null = unknown). */
@@ -274,6 +281,7 @@ export function paintSkyLimits(
   night: number,
 ): void {
   gaugeHit = null;
+  dataCenterHit = null;
   if (!limits || !office) return;
   const spot = gaugeCenters(office.x, px * SKY_LIMITS_PIXEL_SCALE);
   if (!spot) return;
@@ -350,6 +358,12 @@ function paintDataCenter(
   const FY1 = 26;
   const DX = 12; // the roof and side wall recede this far right and up
   const DY = 12;
+  dataCenterHit = {
+    x0: x0 + FX0 * u,
+    x1: x0 + (FX1 + DX) * u,
+    y0: top + (FY0 - DY) * u,
+    y1: top + FY1 * u,
+  };
   // a soft shadow on the forest floor under it
   r(FX0 - 1, FY1, FX1 - FX0 + DX + 2, 2, C.wallShade);
   // roof face: rows from the back edge to the front edge, each shifted left as it nears

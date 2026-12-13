@@ -17,6 +17,7 @@ import { MigrationNotice } from './components/MigrationNotice.js';
 import { MusicButton } from './components/MusicButton.js';
 import { agentsNeedingPermission } from './components/needsYou.js';
 import { NeedsYouEdge } from './components/NeedsYouEdge.js';
+import { RulesModal } from './components/RulesModal.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { SkyFastForwardButton } from './components/SkyFastForwardButton.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
@@ -172,6 +173,7 @@ function App() {
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
   const [isLimitsOpen, setIsLimitsOpen] = useState(false);
   const [isAttackLogOpen, setIsAttackLogOpen] = useState(false);
+  const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [whiteboardView, setWhiteboardView] = useState<'board' | 'blocked'>('board');
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
@@ -729,6 +731,7 @@ function App() {
           setIsWhiteboardOpen(true);
         }}
         onVillageTap={() => setIsAttackLogOpen(true)}
+        onDataCenterTap={() => setIsRulesOpen(true)}
       />
 
       {!isDebugMode ? (
@@ -1078,6 +1081,7 @@ function App() {
       )}
 
       <UsageDashboardModal isOpen={isLimitsOpen} onClose={() => setIsLimitsOpen(false)} />
+      <RulesModal isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
       <AttackLogModal isOpen={isAttackLogOpen} onClose={() => setIsAttackLogOpen(false)} />
 
       {/* Whiteboard task list. Top level for the same reason as the modal below. */}

@@ -24,7 +24,7 @@ import type {
   SelectionRenderState,
 } from '../engine/renderer.js';
 import { renderFrame } from '../engine/renderer.js';
-import { skyLimitsAt } from '../engine/skyDish.js';
+import { skyDataCenterAt, skyLimitsAt } from '../engine/skyDish.js';
 import { skyMoonAt, skyVillageAt, toggleNightLineStyle } from '../engine/skyDraw.js';
 import { getSkyTasks, skyAirfieldAt } from '../engine/skyTasks.js';
 import { isWhiteboard, whiteboardPlates } from '../engine/whiteboard.js';
@@ -78,6 +78,8 @@ interface OfficeCanvasProps {
   onLimitsTap?: () => void;
   /** A tap on the village houses on the horizon: App opens the attack log. */
   onVillageTap?: () => void;
+  /** A tap on the data center in the forest: App opens its rules view. */
+  onDataCenterTap?: () => void;
 }
 
 export function OfficeCanvas({
@@ -102,6 +104,7 @@ export function OfficeCanvas({
   onWhiteboardTap,
   onLimitsTap,
   onVillageTap,
+  onDataCenterTap,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -459,6 +462,7 @@ export function OfficeCanvas({
           ((onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) ||
             (onLimitsTap && skyLimitsAt(pos.deviceX, pos.deviceY)) ||
             (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) ||
+            (onDataCenterTap && skyDataCenterAt(pos.deviceX, pos.deviceY)) ||
             skyMoonAt(pos.deviceX, pos.deviceY))
             ? 'pointer'
             : cursor;
@@ -480,6 +484,7 @@ export function OfficeCanvas({
       onWhiteboardTap,
       onLimitsTap,
       onVillageTap,
+      onDataCenterTap,
     ],
   );
 
@@ -714,6 +719,11 @@ export function OfficeCanvas({
       }
 
       // The village houses: show the attack log
+      if (onDataCenterTap && skyDataCenterAt(pos.deviceX, pos.deviceY)) {
+        onDataCenterTap();
+        return;
+      }
+
       if (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) {
         onVillageTap();
         return;
@@ -771,6 +781,7 @@ export function OfficeCanvas({
       onWhiteboardTap,
       onLimitsTap,
       onVillageTap,
+      onDataCenterTap,
     ],
   );
 
