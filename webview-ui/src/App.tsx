@@ -22,6 +22,7 @@ import { TerminalDrawer } from './components/TerminalDrawer.js';
 import { Tooltip } from './components/Tooltip.js';
 import { Button } from './components/ui/Button.js';
 import { Modal } from './components/ui/Modal.js';
+import { UsageDashboardModal } from './components/UsageDashboardModal.js';
 import { UsageMeter } from './components/UsageMeter.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
 import { ViewZoomMenu } from './components/ViewZoomMenu.js';
@@ -168,6 +169,7 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHooksInfoOpen, setIsHooksInfoOpen] = useState(false);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isLimitsOpen, setIsLimitsOpen] = useState(false);
   const [whiteboardView, setWhiteboardView] = useState<'board' | 'blocked'>('board');
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
@@ -719,6 +721,7 @@ function App() {
         showAreas={effectiveShowAreas}
         activeAreaLabel={activeAreaLabel}
         tapSelectsFirst={isMobile}
+        onLimitsTap={() => setIsLimitsOpen(true)}
         onWhiteboardTap={(view) => {
           setWhiteboardView(view ?? 'board');
           setIsWhiteboardOpen(true);
@@ -1070,6 +1073,8 @@ function App() {
           </div>
         </div>
       )}
+
+      <UsageDashboardModal isOpen={isLimitsOpen} onClose={() => setIsLimitsOpen(false)} />
 
       {/* Whiteboard task list. Top level for the same reason as the modal below. */}
       <WhiteboardModal
