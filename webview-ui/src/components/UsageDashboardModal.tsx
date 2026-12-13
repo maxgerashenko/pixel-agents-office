@@ -4,6 +4,18 @@ import { WHITEBOARD_MODAL_Z_INDEX, WHITEBOARD_REFRESH_MS } from '../constants.js
 import { getSkyLimitsDetail, lampColor, type SkyLimitDetail } from '../office/engine/skyDish.js';
 import { Modal } from './ui/Modal.js';
 
+const API_WINDOW_MS = 60 * 60 * 1000;
+
+/** The share (0..1) of the limit's period that has passed: the hour before `resetsAt` for the
+ *  hourly API limit, else this calendar month (UTC) for the monthly Actions allowance. */
+function periodElapsed(resetsAt: number | undefined, now: number): number {
+  if (resetsAt) return Math.min(1, Math.max(0, 1 - (resetsAt - now) / API_WINDOW_MS));
+  const d = new Date(now);
+  const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+  const end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+  return Math.min(1, Math.max(0, (now - start) / (end - start)));
+}
+
 function resetText(resetsAt: number | undefined, now: number): string {
   if (!resetsAt) return 'Resets at the start of next month';
   const min = Math.max(0, Math.round((resetsAt - now) / 60000));
@@ -62,7 +74,22 @@ function LimitDial({
           ? `${Math.round(detail.used).toLocaleString()} / ${Math.round(detail.limit).toLocaleString()} ${unit}`
           : missing}
       </span>
-      {detail && <span className="text-text-muted text-xs">{resetText(detail.resetsAt, now)}</span>}
+      {detail && (
+        <>
+          <span className="text-text-muted text-xs">{resetText(detail.resetsAt, now)}</span>
+          <div className="w-[80%] flex flex-col gap-[2px]" data-testid="usage-dashboard-period">
+            <div className="h-[4px] bg-border">
+              <div
+                className="h-full bg-accent"
+                style={{ width: `${periodElapsed(detail.resetsAt, now) * 100}%` }}
+              />
+            </div>
+            <span className="text-text-muted text-xs text-center">
+              {Math.round(periodElapsed(detail.resetsAt, now) * 100)}% of the period passed
+            </span>
+          </div>
+        </>
+      )}
     </div>
   );
 }
