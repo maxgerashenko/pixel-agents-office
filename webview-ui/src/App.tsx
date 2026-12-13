@@ -15,8 +15,9 @@ import { IntroBubble } from './components/IntroBubble.js';
 import { MergeCelebration } from './components/MergeCelebration.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
 import { MusicButton } from './components/MusicButton.js';
-import { agentsNeedingPermission } from './components/needsYou.js';
+import { agentsNeedingPermission, permissionRequests } from './components/needsYou.js';
 import { NeedsYouEdge } from './components/NeedsYouEdge.js';
+import { NeedsYouModal } from './components/NeedsYouModal.js';
 import { RulesModal } from './components/RulesModal.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { SkyFastForwardButton } from './components/SkyFastForwardButton.js';
@@ -173,6 +174,8 @@ function App() {
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
   const [isLimitsOpen, setIsLimitsOpen] = useState(false);
   const [isAttackLogOpen, setIsAttackLogOpen] = useState(false);
+  // Needs-you popup: null = closed, 'all' = every waiting agent, number = that agent.
+  const [needsYouView, setNeedsYouView] = useState<'all' | number | null>(null);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [whiteboardView, setWhiteboardView] = useState<'board' | 'blocked'>('board');
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
@@ -603,6 +606,15 @@ function App() {
   // every distinct Directory an agent has run in this session (deduped by name; name
   // is the areaMappings key / seat-bias identity, path is only the React list key).
   const needsYouIds = useMemo(() => agentsNeedingPermission(agentTools), [agentTools]);
+  const needsYouEntries = useMemo(
+    () =>
+      Object.entries(permissionRequests(agentTools)).map(([id, requests]) => ({
+        agentId: Number(id),
+        name: terminalDrawer.getName(Number(id)),
+        requests,
+      })),
+    [agentTools, terminalDrawer],
+  );
 
   const areaDirectories = useMemo(() => {
     const byName = new Map<string, { name: string; path: string }>();
@@ -1044,6 +1056,7 @@ function App() {
               statusFor={terminalDrawer.statusFor}
               onSelect={terminalDrawer.select}
               onClose={handleCloseAgent}
+              onNeedsYou={(id) => setNeedsYouView(id ?? 'all')}
             />
           ) : (
             !isDebugMode && (
@@ -1055,6 +1068,7 @@ function App() {
                 statusFor={terminalDrawer.statusFor}
                 onSelect={handleCardSelect}
                 onClose={handleCloseAgent}
+                onNeedsYou={(id) => setNeedsYouView(id ?? 'all')}
               />
             )
           )}
@@ -1082,6 +1096,16 @@ function App() {
 
       <UsageDashboardModal isOpen={isLimitsOpen} onClose={() => setIsLimitsOpen(false)} />
       <RulesModal isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
+      <NeedsYouModal
+        isOpen={needsYouView !== null}
+        onClose={() => setNeedsYouView(null)}
+        entries={needsYouEntries}
+        onlyAgentId={typeof needsYouView === 'number' ? needsYouView : null}
+        onOpenAgent={(id) => {
+          setNeedsYouView(null);
+          (terminalAvailable ? terminalDrawer.select : handleCardSelect)(id);
+        }}
+      />
       <AttackLogModal isOpen={isAttackLogOpen} onClose={() => setIsAttackLogOpen(false)} />
 
       {/* Whiteboard task list. Top level for the same reason as the modal below. */}
