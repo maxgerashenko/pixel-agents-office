@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import { RULES_MODAL_Z_INDEX } from '../constants.js';
-import { RULES_TIERS, type RulesEntry, type RulesTier, type RulesTierId } from './rulesView.js';
+import { getRulesData, subscribeRules } from './rulesData.js';
+import { type RulesEntry, type RulesTier, type RulesTierId } from './rulesView.js';
 import { Modal } from './ui/Modal.js';
 
 /** What each tier means, in a few words. */
@@ -11,7 +12,8 @@ const TIER_HINT: Record<RulesTierId, string> = {
   long: 'read-only',
 };
 
-const SAMPLE_NOTICE = 'SAMPLE DATA: not wired to real files';
+const SAMPLE_NOTICE = 'SAMPLE DATA: no rules folder found';
+const LIVE_NOTICE = 'LIVE: read from the rules folder';
 
 interface Picked {
   tier: RulesTier;
@@ -91,14 +93,24 @@ function ItemList({ entry }: { entry: RulesEntry }) {
 }
 
 /** The front of a server rack, three units, and a readout on the right; both columns scroll. */
-function RackView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => void }) {
+function RackView({
+  tiers,
+  sample,
+  picked,
+  onPick,
+}: {
+  tiers: readonly RulesTier[];
+  sample: boolean;
+  picked: Picked | null;
+  onPick: (p: Picked) => void;
+}) {
   return (
     <div
       className="flex max-h-[calc(100vh-170px)] min-h-0 gap-[10px]"
       data-testid="rules-design-rack"
     >
       <div className="flex min-h-0 min-w-0 flex-[3] flex-col gap-[8px] overflow-y-auto">
-        {RULES_TIERS.map((tier) => (
+        {tiers.map((tier) => (
           <div key={tier.id} className="border-2 border-border bg-bg-dark p-4">
             <div className="mb-[6px] flex items-center gap-[8px] text-xs text-text-muted">
               <Led id={tier.id} />
@@ -107,7 +119,7 @@ function RackView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => v
             </div>
             <div className="grid grid-cols-2 gap-[6px]">
               {tier.entries.map((entry) => {
-                const on = picked.entry === entry;
+                const on = picked?.entry.name === entry.name;
                 return (
                   <button
                     key={entry.name}
@@ -129,12 +141,18 @@ function RackView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => v
       </div>
       <div className="flex min-h-0 min-w-0 flex-[2] flex-col gap-[8px] overflow-y-auto border-2 border-border bg-bg-dark p-6 text-sm">
         <span className="text-xs text-text-muted">READOUT</span>
-        <span className="break-all text-accent-bright">&gt; {picked.entry.name}</span>
-        <span>{picked.tier.title}</span>
-        <span className="text-text-muted">{picked.entry.size}</span>
-        <span className="text-base">{picked.entry.note}</span>
-        <ItemList entry={picked.entry} />
-        <span className="mt-auto text-xs text-text-muted">{SAMPLE_NOTICE}</span>
+        {picked && (
+          <>
+            <span className="break-all text-accent-bright">&gt; {picked.entry.name}</span>
+            <span>{picked.tier.title}</span>
+            <span className="text-text-muted">{picked.entry.size}</span>
+            <span className="text-base">{picked.entry.note}</span>
+            <ItemList entry={picked.entry} />
+          </>
+        )}
+        <span className="mt-auto text-xs text-text-muted">
+          {sample ? SAMPLE_NOTICE : LIVE_NOTICE}
+        </span>
       </div>
     </div>
   );
@@ -142,10 +160,15 @@ function RackView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => v
 
 /** The data center's rules view: the three memory tiers (short, mid, long term) as a server rack. The entries are sample data (see rulesView.ts). */
 export function RulesModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const [picked, setPicked] = useState<Picked>({
-    tier: RULES_TIERS[2],
-    entry: RULES_TIERS[2].entries[0],
-  });
+  const { tiers, sample } = useSyncExternalStore(subscribeRules, getRulesData);
+  const [pickedName, setPickedName] = useState<string | null>(null);
+  // The pick follows the live data by name, so a refresh keeps it; else the first entry shown.
+  const all: Picked[] = tiers.flatMap((tier) => tier.entries.map((entry) => ({ tier, entry })));
+  const picked =
+    all.find((p) => p.entry.name === pickedName) ??
+    all.find((p) => p.tier.id === 'long') ??
+    all[0] ??
+    null;
   return (
     <Modal
       isOpen={isOpen}
@@ -155,7 +178,12 @@ export function RulesModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
       className="min-w-[min(760px,100%)]!"
     >
       <div className="flex flex-col gap-[8px] px-4 pb-4" data-testid="rules-view">
-        <RackView picked={picked} onPick={setPicked} />
+        <RackView
+          tiers={tiers}
+          sample={sample}
+          picked={picked}
+          onPick={(p) => setPickedName(p.entry.name)}
+        />
       </div>
     </Modal>
   );

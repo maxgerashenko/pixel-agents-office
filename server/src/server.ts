@@ -23,6 +23,7 @@ import { GithubLimitsTracker } from './githubLimitsTracker.js';
 import { honeypotPortFromEnv, HoneypotTracker } from './honeypotTracker.js';
 import { createHttpServer } from './httpServer.js';
 import { IssueBoardTracker } from './issueBoardTracker.js';
+import { RulesTracker } from './rulesTracker.js';
 import type { ServerConfig, StandaloneAccess } from './serverConfig.js';
 import { isServerConfig, isServerTarget, sameStandaloneAccess } from './serverConfig.js';
 import { loadOrCreateStandaloneToken } from './serverToken.js';
@@ -65,6 +66,7 @@ export class PixelAgentsServer {
   private cloudSessionTracker: CloudSessionTracker | null = null;
   private issueBoardTracker: IssueBoardTracker | null = null;
   private githubLimitsTracker: GithubLimitsTracker | null = null;
+  private rulesTracker: RulesTracker | null = null;
   private honeypotTracker: HoneypotTracker | null = null;
   private boardLabelSync: BoardLabelSync | null = null;
 
@@ -154,6 +156,7 @@ export class PixelAgentsServer {
     this.cloudSessionTracker = store ? new CloudSessionTracker(store) : null;
     this.issueBoardTracker = store ? new IssueBoardTracker(store) : null;
     this.githubLimitsTracker = store ? new GithubLimitsTracker(store) : null;
+    this.rulesTracker = store ? new RulesTracker(store) : null;
     // Standalone only, and only when PIXEL_AGENTS_HONEYPOT_PORT names a port (default off).
     // The tracker itself always runs standalone: the real app reports to POST /api/honeypot
     // whether or not a decoy listens.
@@ -186,6 +189,7 @@ export class PixelAgentsServer {
       cloudSessions: this.cloudSessionTracker ?? undefined,
       issueBoard: this.issueBoardTracker ?? undefined,
       githubLimits: this.githubLimitsTracker ?? undefined,
+      rules: this.rulesTracker ?? undefined,
       honeypot: this.honeypotTracker ?? undefined,
       runtime: options?.runtime,
       staticDir: options?.staticDir,
@@ -244,6 +248,8 @@ export class PixelAgentsServer {
     this.issueBoardTracker = null;
     this.githubLimitsTracker?.dispose();
     this.githubLimitsTracker = null;
+    this.rulesTracker?.dispose();
+    this.rulesTracker = null;
     this.honeypotTracker?.dispose();
     this.honeypotTracker = null;
     this.boardLabelSync?.dispose();

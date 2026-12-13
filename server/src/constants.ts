@@ -269,3 +269,32 @@ export const GITHUB_ACTIONS_INCLUDED_MINUTES: Readonly<Record<string, number>> =
 };
 /** The enhanced-billing usage endpoint's API version. */
 export const GITHUB_BILLING_API_VERSION = '2026-03-10';
+
+/** Rules popup (data center): which folder to read, how often, and how much of a file to take. */
+export const RULES_ROOT_ENV = 'PIXEL_AGENTS_RULES_ROOT';
+export const RULES_POLL_ENV = 'PIXEL_AGENTS_RULES_POLL';
+export const RULES_POLL_INTERVAL_MS = 30_000;
+/** Folders (under the home directory) tried in order when the env var names none. */
+export const RULES_ROOT_CANDIDATES: readonly string[] = [
+  'Documents/GitHub/prototypeRAG',
+  'GitHub/prototypeRAG',
+  'prototypeRAG',
+];
+/** The optional tier config inside the root; the built-in default below is used when it is absent. */
+export const RULES_CONFIG_FILE = '.pixel-agents/rules-tiers.json';
+export const RULES_MAX_FILE_BYTES = 256 * 1024;
+export const RULES_MAX_ITEMS = 500;
+export const RULES_MAX_ENTRIES_PER_TIER = 12;
+/** Built-in tier map (Max, 2026-12-13): long = standing rules, mid = plans and todo, short = live notes. */
+export const RULES_DEFAULT_TIERS: Readonly<Record<'short' | 'mid' | 'long', readonly string[]>> = {
+  short: ['.tmp/', 'tmp/agent-tasks/'],
+  mid: ['plan/DECISIONS.md', 'plan/*.md', 'memory/todo.md', 'memory/done.md'],
+  long: [
+    'CLAUDE.md',
+    'AGENTS.md',
+    '.claude/agents/',
+    '.claude/flows/',
+    '.claude/skills/',
+    'docs/office-control-rules.md',
+  ],
+};
