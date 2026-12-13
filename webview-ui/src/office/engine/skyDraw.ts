@@ -1003,7 +1003,7 @@ export function drawSky(
     drawAirfieldTrees(ctx, { ...field, width: field.width + field.twinDx }, sky.starAlpha);
   setSkyNight(sky.starAlpha);
   drawGroundPlanes(ctx, w, horizonY, px, nowSec);
-  paintSkyLimits(ctx, h, px, avoid, nowSec, sky.starAlpha);
+  paintSkyLimits(ctx, horizonY, px, avoid, nowSec, sky.starAlpha);
 
   if (sky.dayAlpha > 0) {
     const sec = now.getTime() / 1000;
