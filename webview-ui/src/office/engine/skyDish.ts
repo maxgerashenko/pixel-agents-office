@@ -262,6 +262,20 @@ export function gaugeCenters(
 }
 
 /**
+ * The gauge's pixel size, shrunk in whole device pixels until the dish, mast and data center fit
+ * in the strip left of the office (a tablet at a big zoom leaves only a thin one). Never grows
+ * past `gaugePx`; it is below the minimum fit only when the strip is too thin for even 1px.
+ */
+export function fitGaugePx(officeX: number, gaugePx: number): number {
+  const needUnits = Math.max(
+    SKY_LIMITS_GAP_UNITS + 2 * (DISH_RADIUS * K + 4),
+    (SKY_LIMITS_DATA_CENTER_WIDTH_UNITS + 4) * K,
+  );
+  const fit = Math.floor(officeX / needUnits);
+  return Math.max(1, Math.min(gaugePx, fit));
+}
+
+/**
  * Paint the gauge in the forest left of the office, below the horizon line and above the
  * cabin. `px` is device px per sprite px, `office` the office's pixel rect.
  */
@@ -275,15 +289,15 @@ export function paintSkyLimits(
 ): void {
   gaugeHit = null;
   if (!limits || !office) return;
-  const spot = gaugeCenters(office.x, px * SKY_LIMITS_PIXEL_SCALE);
+  const gp = fitGaugePx(office.x, px * SKY_LIMITS_PIXEL_SCALE);
+  const spot = gaugeCenters(office.x, gp);
   if (!spot) return;
   const pen = (x: number): Pen => ({
     ctx,
-    px: px * SKY_LIMITS_PIXEL_SCALE,
+    px: gp,
     ox: Math.round(x / px) * px,
-    oy: Math.round((horizonY + GAUGE_HEIGHT_UNITS * K * px * SKY_LIMITS_PIXEL_SCALE) / px) * px,
+    oy: Math.round((horizonY + GAUGE_HEIGHT_UNITS * K * gp) / px) * px,
   });
-  const gp = px * SKY_LIMITS_PIXEL_SCALE;
   const baseY = pen(0).oy;
   const halfW = (DISH_RADIUS * K + 4) * gp;
   gaugeHit = {
@@ -303,7 +317,7 @@ export function paintSkyLimits(
   }
   drawDish(dishPen, limits.actions, limits.tracking, night);
   drawMast(mastPen, limits.api, limits.tracking, night, sec);
-  const gaugePx = px * SKY_LIMITS_PIXEL_SCALE;
+  const gaugePx = gp;
   paintDataCenter(
     ctx,
     gaugePx,

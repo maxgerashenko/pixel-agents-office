@@ -7,6 +7,7 @@ import {
   SKY_LIMITS_SIZE_SHARE,
 } from '../src/constants.js';
 import {
+  fitGaugePx,
   gaugeCenters,
   getSkyLimitsDetail,
   lampColor,
@@ -53,6 +54,16 @@ describe('sky limits gauge', () => {
 
   it('hides the gauge when the forest strip is too narrow for both', () => {
     expect(gaugeCenters(60, 4)).toBeNull();
+  });
+
+  it('shrinks the gauge to fit a thin strip instead of hiding it', () => {
+    expect(fitGaugePx(5000, 8)).toBe(8);
+    // an iPad at a big zoom: 110 device px of forest, a gauge sized for 8
+    const gp = fitGaugePx(110, 8);
+    expect(gp).toBeLessThan(8);
+    expect(gaugeCenters(110, gp)).not.toBeNull();
+    // too thin even for one pixel per unit: still hidden
+    expect(gaugeCenters(20, fitGaugePx(20, 8))).toBeNull();
   });
 
   it('opens no dashboard from an unpainted gauge, and keeps the raw numbers it is given', () => {
