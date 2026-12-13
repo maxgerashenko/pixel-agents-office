@@ -7,10 +7,12 @@
  */
 import {
   SKY_LIMITS_AMBER_BELOW,
-  SKY_LIMITS_BASE_Y_SHARE,
   SKY_LIMITS_BEACON_COLORS,
   SKY_LIMITS_BLINK_RATE,
   SKY_LIMITS_DARK,
+  SKY_LIMITS_DATA_CENTER,
+  SKY_LIMITS_DATA_CENTER_GAP_UNITS,
+  SKY_LIMITS_DATA_CENTER_WIDTH_UNITS,
   SKY_LIMITS_DISH_BODY,
   SKY_LIMITS_DISH_LIGHT_COLOR,
   SKY_LIMITS_DISH_LIGHT_GLOW_COLOR,
@@ -142,6 +144,8 @@ function glow(p: Pen, x: number, y: number, radius: number, color: string, alpha
 }
 
 const DISH_RADIUS = 18;
+/** Tallest part of the gauge above its base (the mast top and its beacon), in design units. */
+const GAUGE_HEIGHT_UNITS = 48;
 
 function drawDish(p: Pen, used: number, tracking: boolean, night: number): void {
   const r = DISH_RADIUS;
@@ -263,7 +267,7 @@ export function gaugeCenters(
  */
 export function paintSkyLimits(
   ctx: CanvasRenderingContext2D,
-  h: number,
+  horizonY: number,
   px: number,
   office: { x: number; y: number; w: number; h: number } | undefined,
   sec: number,
@@ -277,7 +281,7 @@ export function paintSkyLimits(
     ctx,
     px: px * SKY_LIMITS_PIXEL_SCALE,
     ox: Math.round(x / px) * px,
-    oy: Math.round((office.y + (h - office.y) * SKY_LIMITS_BASE_Y_SHARE) / px) * px,
+    oy: Math.round((horizonY + GAUGE_HEIGHT_UNITS * K * px * SKY_LIMITS_PIXEL_SCALE) / px) * px,
   });
   const gp = px * SKY_LIMITS_PIXEL_SCALE;
   const baseY = Math.round((office.y + (h - office.y) * SKY_LIMITS_BASE_Y_SHARE) / px) * px;
@@ -299,4 +303,115 @@ export function paintSkyLimits(
   }
   drawDish(dishPen, limits.actions, limits.tracking, night);
   drawMast(mastPen, limits.api, limits.tracking, night, sec);
+  const gaugePx = px * SKY_LIMITS_PIXEL_SCALE;
+  paintDataCenter(
+    ctx,
+    gaugePx,
+    Math.round(office.x / 2 / px) * px,
+    dishPen.oy + SKY_LIMITS_DATA_CENTER_GAP_UNITS * K * gaugePx,
+    office.x,
+    sec,
+    night,
+  );
+}
+
+/** The DATA CENTER ALPHA, seen from above like the reference: a fenced lot, a grey roof with
+ *  rows of solar panels, a cooling stack with a fan pair in each corner, an entrance strip. */
+function paintDataCenter(
+  ctx: CanvasRenderingContext2D,
+  gaugePx: number,
+  cx: number,
+  top: number,
+  officeX: number,
+  sec: number,
+  night: number,
+): void {
+  const W = SKY_LIMITS_DATA_CENTER_WIDTH_UNITS;
+  const u = K * gaugePx;
+  if (officeX < (W + 4) * u) return; // the strip is too narrow: never overlap the office
+  const C = SKY_LIMITS_DATA_CENTER;
+  const x0 = cx - (W * u) / 2;
+  const r = (x: number, y: number, w: number, h: number, pair: readonly [string, string]): void => {
+    ctx.fillStyle = tone(pair, night);
+    const rx = Math.round(x0 + x * u);
+    const ry = Math.round(top + y * u);
+    ctx.fillRect(
+      rx,
+      ry,
+      Math.max(1, Math.round(x0 + (x + w) * u) - rx),
+      Math.max(1, Math.round(top + (y + h) * u) - ry),
+    );
+  };
+  // 3/4 view: a box with a roof face carrying the cooling fans, a lit front wall and a shaded
+  // right wall, standing straight on the forest floor
+  const FX0 = 2; // front wall x range
+  const FX1 = 54;
+  const FY0 = 16; // front wall y range (top edge = roof front edge)
+  const FY1 = 26;
+  const DX = 12; // the roof and side wall recede this far right and up
+  const DY = 12;
+  // a soft shadow on the forest floor under it
+  r(FX0 - 1, FY1, FX1 - FX0 + DX + 2, 2, C.wallShade);
+  // roof face: rows from the back edge to the front edge, each shifted left as it nears
+  for (let i = 0; i <= DY; i++) {
+    const y = FY0 - DY + i;
+    const shift = DX - (i * DX) / DY;
+    r(FX0 + shift, y, FX1 - FX0, 1, i === 0 ? C.roofEdge : C.roof);
+  }
+  // right wall: columns that climb as they recede
+  for (let c = 0; c < DX; c++) {
+    const lift = (c * DY) / DX;
+    r(FX1 + c, FY0 - lift, 1, FY1 - FY0, c === DX - 1 ? C.wallEdge : C.wallShade);
+  }
+  // front wall: lit, with rows of server window lights, a door and a base
+  r(FX0, FY0, FX1 - FX0, FY1 - FY0, C.wall);
+  r(FX0, FY0, FX1 - FX0, 1, C.roofEdge);
+  r(FX0, FY1 - 1, FX1 - FX0, 1, C.wallEdge);
+  const blink = Math.floor(sec * 2);
+  for (let k = 0; k < 12; k++) {
+    if (k === 5 || k === 6) continue; // the door
+    const lit = (blink + k * 3) % 4 !== 0;
+    const wx = FX0 + 3 + k * 4;
+    r(wx, FY0 + 3, 3, 2, C.windowFrame);
+    r(wx, FY0 + 3, 3, 1, lit ? C.windowLit : C.windowOff);
+  }
+  r(FX0 + 24, FY1 - 7, 4, 6, C.door);
+  r(FX0 + 25, FY1 - 6, 2, 5, C.doorLit);
+  // the roof carries one row of cooling fans at the back (blades turning, a plus then an x)
+  // and two rows of solar panels in front of them
+  const turn = Math.floor(sec * 4) % 2 === 0;
+  const roofRow = (i: number): [number, number] => [FX0 + DX - (i * DX) / DY, FY0 - DY + i];
+  {
+    const [rx, fy] = roofRow(1);
+    for (let k = 0; k < 7; k++) {
+      const fx = rx + 2 + k * 7;
+      r(fx, fy, 5, 3, C.fanFrame);
+      r(fx + 1, fy, 3, 3, C.fan);
+      if (turn) {
+        r(fx + 2, fy, 1, 3, C.fanBlade);
+        r(fx + 1, fy + 1, 3, 1, C.fanBlade);
+      } else {
+        r(fx + 1, fy, 1, 1, C.fanBlade);
+        r(fx + 3, fy, 1, 1, C.fanBlade);
+        r(fx + 1, fy + 2, 1, 1, C.fanBlade);
+        r(fx + 3, fy + 2, 1, 1, C.fanBlade);
+        r(fx + 2, fy + 1, 1, 1, C.fanBlade);
+      }
+    }
+  }
+  for (const i of [5, 8]) {
+    const [rx, py] = roofRow(i);
+    for (let k = 0; k < 3; k++) r(rx + 2 + k * 17, py, 15, 2, C.panel);
+  }
+  // a status light on the roof: blinks while the world is awake
+  const on = Math.floor(sec * 1.2) % 2 === 0;
+  r(FX1 - 3, FY0 + 2, 2, 2, on ? C.lightOn : C.lightOff);
+  if (on && night > 0.3) {
+    ctx.globalAlpha = 0.2 * night;
+    ctx.fillStyle = C.lightOn[0];
+    ctx.beginPath();
+    ctx.arc(x0 + (FX1 - 2) * u, top + (FY0 + 3) * u, 4 * u, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
 }

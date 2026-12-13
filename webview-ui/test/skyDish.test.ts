@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  SKY_LIMITS_BASE_Y_SHARE,
+  SKY_LIMITS_DATA_CENTER_GAP_UNITS,
   SKY_LIMITS_GAP_UNITS,
   SKY_LIMITS_LAMP_COLORS,
   SKY_LIMITS_SIZE_SHARE,
@@ -29,8 +29,8 @@ describe('sky limits gauge', () => {
     expect(litCount(-1, 10)).toBe(0);
   });
 
-  it('stands in the upper quarter of the forest strip, close to the horizon, and small', () => {
-    expect(SKY_LIMITS_BASE_Y_SHARE).toBe(0.25);
+  it('is small, with the data center standing just below the dish and mast', () => {
+    expect(SKY_LIMITS_DATA_CENTER_GAP_UNITS).toBeGreaterThan(0);
     expect(SKY_LIMITS_SIZE_SHARE).toBeCloseTo(0.8 / 1.5, 5);
   });
 

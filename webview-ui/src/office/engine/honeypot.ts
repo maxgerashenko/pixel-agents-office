@@ -31,6 +31,8 @@ export interface HoneypotState {
   /** This clock's time of the newest alarm; 0 when there is none. */
   lastAlarmAt: number;
   recent: HoneypotUpdate['recent'];
+  /** This clock's time the update arrived: each hit's `ageMs` counts back from it. */
+  receivedAt: number;
 }
 
 let state: HoneypotState | null = null;
@@ -48,6 +50,7 @@ export function setHoneypot(msg: HoneypotUpdate, receivedAt: number = Date.now()
     alarms: msg.alarms,
     lastAlarmAt: msg.alarms > 0 ? receivedAt - msg.sinceLastAlarmMs : 0,
     recent: msg.recent,
+    receivedAt,
   };
   for (const fn of listeners) fn();
 }

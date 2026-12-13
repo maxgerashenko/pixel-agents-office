@@ -67,6 +67,7 @@ import {
   SKY_TREE_SPACING_SPRITE_PX,
   SKY_TWINKLE_SEC,
   SKY_VILLAGE_HOUSES,
+  SKY_VILLAGE_WIDTH,
   SKY_VORTICES,
   SKY_WINDOW_COLOR,
   SKY_WINDOW_DARK_COLOR,
@@ -306,6 +307,12 @@ function drawSkyline(
   // the screen edge crowd it out.
   const vx = villageLeft(w, u);
   const houses = SKY_VILLAGE_HOUSES;
+  villageHit = {
+    x0: vx,
+    x1: vx + SKY_VILLAGE_WIDTH * u,
+    y0: base - Math.max(...houses.map(([, hw, hh]) => hh + Math.floor(hw / 2) + 1)) * u,
+    y1: base,
+  };
   for (const [dx, hw, hh] of houses) {
     ctx.fillRect(vx + dx * u, base - hh * u, hw * u, hh * u);
     for (let rI = 0; rI < Math.floor(hw / 2); rI++) {
@@ -592,6 +599,13 @@ let nightCache: {
 
 let nightLineStyle: SkyStrokeStyle = 'thin';
 let moonHit: { x: number; y: number; r: number } | null = null;
+/** The village as last drawn, in device px: a tap there opens the attack log. */
+let villageHit: { x0: number; x1: number; y0: number; y1: number } | null = null;
+
+export function skyVillageAt(deviceX: number, deviceY: number): boolean {
+  const h = villageHit;
+  return !!h && deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1;
+}
 
 /** Switch the night-sky brushstrokes between the thin hairlines and the original thick blocks. */
 export function toggleNightLineStyle(): SkyStrokeStyle {
@@ -776,6 +790,7 @@ export function drawSky(
   const t = skyOverride() ?? skyFractionNow(now);
   const sky = skyAt(t);
   moonHit = null;
+  villageHit = null;
   const px = Math.max(1, Math.round(zoom));
   const band = SKY_BAND_SPRITE_PX * px;
   const top = parseHex(sky.top);
@@ -1003,7 +1018,7 @@ export function drawSky(
     drawAirfieldTrees(ctx, { ...field, width: field.width + field.twinDx }, sky.starAlpha);
   setSkyNight(sky.starAlpha);
   drawGroundPlanes(ctx, w, horizonY, px, nowSec);
-  paintSkyLimits(ctx, h, px, avoid, nowSec, sky.starAlpha);
+  paintSkyLimits(ctx, horizonY, px, avoid, nowSec, sky.starAlpha);
 
   if (sky.dayAlpha > 0) {
     const sec = now.getTime() / 1000;

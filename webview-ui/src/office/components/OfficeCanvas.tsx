@@ -25,7 +25,7 @@ import type {
 } from '../engine/renderer.js';
 import { renderFrame } from '../engine/renderer.js';
 import { skyLimitsAt } from '../engine/skyDish.js';
-import { skyMoonAt, toggleNightLineStyle } from '../engine/skyDraw.js';
+import { skyMoonAt, skyVillageAt, toggleNightLineStyle } from '../engine/skyDraw.js';
 import { getSkyTasks, skyAirfieldAt } from '../engine/skyTasks.js';
 import { isWhiteboard, whiteboardPlates } from '../engine/whiteboard.js';
 import { EditTool, TILE_SIZE } from '../types.js';
@@ -76,6 +76,8 @@ interface OfficeCanvasProps {
   onWhiteboardTap?: (view?: 'blocked') => void;
   /** A tap on the GitHub limits dish or mast */
   onLimitsTap?: () => void;
+  /** A tap on the village houses on the horizon: App opens the attack log. */
+  onVillageTap?: () => void;
 }
 
 export function OfficeCanvas({
@@ -99,6 +101,7 @@ export function OfficeCanvas({
   tapSelectsFirst = false,
   onWhiteboardTap,
   onLimitsTap,
+  onVillageTap,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -455,6 +458,7 @@ export function OfficeCanvas({
           petId === null &&
           ((onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) ||
             (onLimitsTap && skyLimitsAt(pos.deviceX, pos.deviceY)) ||
+            (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) ||
             skyMoonAt(pos.deviceX, pos.deviceY))
             ? 'pointer'
             : cursor;
@@ -475,6 +479,7 @@ export function OfficeCanvas({
       clampPan,
       onWhiteboardTap,
       onLimitsTap,
+      onVillageTap,
     ],
   );
 
@@ -708,6 +713,12 @@ export function OfficeCanvas({
         return;
       }
 
+      // The village houses: show the attack log
+      if (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) {
+        onVillageTap();
+        return;
+      }
+
       // The airfield: show the board
       if (onWhiteboardTap && skyAirfieldAt(pos.deviceX, pos.deviceY)) {
         onWhiteboardTap();
@@ -759,6 +770,7 @@ export function OfficeCanvas({
       tapSelectsFirst,
       onWhiteboardTap,
       onLimitsTap,
+      onVillageTap,
     ],
   );
 

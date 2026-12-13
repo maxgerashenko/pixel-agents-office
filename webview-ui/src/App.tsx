@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { renameAreaInMappings } from '../../core/src/areaRenames.js';
 import { toMajorMinor } from './changelogData.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
+import { AttackLogModal } from './components/AttackLogModal.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
@@ -170,6 +171,7 @@ function App() {
   const [isHooksInfoOpen, setIsHooksInfoOpen] = useState(false);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
   const [isLimitsOpen, setIsLimitsOpen] = useState(false);
+  const [isAttackLogOpen, setIsAttackLogOpen] = useState(false);
   const [whiteboardView, setWhiteboardView] = useState<'board' | 'blocked'>('board');
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
@@ -726,6 +728,7 @@ function App() {
           setWhiteboardView(view ?? 'board');
           setIsWhiteboardOpen(true);
         }}
+        onVillageTap={() => setIsAttackLogOpen(true)}
       />
 
       {!isDebugMode ? (
@@ -1075,6 +1078,7 @@ function App() {
       )}
 
       <UsageDashboardModal isOpen={isLimitsOpen} onClose={() => setIsLimitsOpen(false)} />
+      <AttackLogModal isOpen={isAttackLogOpen} onClose={() => setIsAttackLogOpen(false)} />
 
       {/* Whiteboard task list. Top level for the same reason as the modal below. */}
       <WhiteboardModal
