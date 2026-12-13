@@ -11,7 +11,10 @@ describe('rules view tiers', () => {
     for (const tier of RULES_TIERS) {
       expect(tier.entries.length).toBeGreaterThan(0);
       expect(tier.entries.length).toBeLessThanOrEqual(tier.capacity);
-      for (const e of tier.entries) expect(e.name).not.toBe('');
+      for (const e of tier.entries) {
+        expect(e.name).not.toBe('');
+        expect(e.items.length).toBeGreaterThan(0);
+      }
     }
   });
 });

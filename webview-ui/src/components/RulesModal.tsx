@@ -84,6 +84,20 @@ function Led({ id }: { id: RulesTierId }) {
   );
 }
 
+/** What is inside the picked entry, as a list: its rules, skills, roles, flows, specs or log lines. */
+function ItemList({ entry }: { entry: RulesEntry }) {
+  return (
+    <ul className="m-0 flex list-none flex-col gap-[2px] p-0 text-sm" data-testid="rules-items">
+      {entry.items.map((item) => (
+        <li key={item} className="flex gap-[6px] break-all">
+          <span className="text-text-muted">-</span>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Design 1: the front of a server rack, three units, a readout on the right. */
 function RackView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => void }) {
   return (
@@ -124,6 +138,7 @@ function RackView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => v
         <span>{picked.tier.title}</span>
         <span className="text-text-muted">{picked.entry.size}</span>
         <span className="text-base">{picked.entry.note}</span>
+        <ItemList entry={picked.entry} />
         <span className="mt-auto text-xs text-text-muted">{SAMPLE_NOTICE}</span>
       </div>
     </div>
@@ -173,6 +188,7 @@ function BiosView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => v
         <div className="flex min-w-0 flex-[2] flex-col gap-[8px] border-2 border-border bg-bg-dark p-6">
           <span className="text-xs text-text-muted">HELP</span>
           <span className="text-base">{shown.note}</span>
+          <ItemList entry={shown} />
           <span className="mt-auto text-xs text-text-muted">SAMPLE VALUES</span>
         </div>
       </div>
@@ -219,6 +235,7 @@ function MapView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => vo
           {picked.entry.size} · {picked.tier.title.toLowerCase()}
         </span>
         <div className="text-base">{picked.entry.note}</div>
+        <ItemList entry={picked.entry} />
         <div className="text-xs text-text-muted">{SAMPLE_NOTICE}</div>
       </div>
     </div>
