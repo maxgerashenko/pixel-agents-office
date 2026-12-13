@@ -152,13 +152,13 @@
 @layer components {
   /* The layout controls as a small log cabin (assets/cabin.png, drawn by
      scripts/draw-cabin.py after the reference): slate roof, brick chimney,
-     balcony, window boxes, porch with a lantern, firewood, cobblestone, pines.
-     One floor per control; each control is a wooden sign on its floor. The
-     sprite is 62x92 shown at 2x. */
+     window boxes, porch with a lantern, firewood, cobblestone. Two floors, one
+     per control (Layout, Settings); each control is a wooden sign on its floor.
+     The sprite is 62x68 shown at 2x. */
   .cabin {
     position: relative;
     width: 124px;
-    height: 184px;
+    height: 136px;
     background-size: 100% 100%;
     background-repeat: no-repeat;
     image-rendering: pixelated;
@@ -179,14 +179,27 @@
   .cabin-slot > div {
     margin-left: 12px;
   }
-  .cabin-slot[data-floor='top'] {
-    top: 58px;
-  }
   .cabin-slot[data-floor='mid'] {
-    top: 108px;
+    top: 60px;
   }
   .cabin-slot[data-floor='porch'] {
-    top: 142px;
+    top: 94px;
+  }
+  /* "+ Agent" is not a cabin floor: a lone sign standing just above the cabin. */
+  .cabin-agent {
+    position: absolute;
+    left: 24px;
+    bottom: 168px; /* 24px margin + 136px cabin + 8px */
+    width: 124px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .cabin-agent-wrap {
+    position: relative;
+  }
+  .cabin-agent > * {
+    pointer-events: auto;
   }
   .cabin-plank {
     @apply cursor-pointer rounded-none;

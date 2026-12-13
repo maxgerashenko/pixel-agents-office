@@ -1567,8 +1567,25 @@ export const SKY_LIMITS_SIZE_SHARE = 0.8 / 1.5;
 /** The dish and the mast stand this many gauge pixels apart at every zoom (a fixed distance, so
  *  it grows and shrinks with the zoom like the sprites), centred in the forest left of the office. */
 export const SKY_LIMITS_GAP_UNITS = 15;
-/** The gauge's base, as a share of the way down from the office roofline to the canvas bottom. */
-export const SKY_LIMITS_BASE_Y_SHARE = 0.25;
+/** The data center's size in design units, and the gap below the dish and mast base. */
+export const SKY_LIMITS_DATA_CENTER_WIDTH_UNITS = 48;
+export const SKY_LIMITS_DATA_CENTER_HEIGHT_UNITS = 48;
+export const SKY_LIMITS_DATA_CENTER_GAP_UNITS = 12;
+/** Day then night colour of each data center part. */
+export const SKY_LIMITS_DATA_CENTER: Record<string, readonly [string, string]> = {
+  lawn: ['#4d6b34', '#1d2a22'],
+  fence: ['#6b7480', '#3a4258'],
+  yard: ['#6a6e76', '#2e3244'],
+  wallShade: ['#3e424b', '#1b1e2c'],
+  roof: ['#a7abb3', '#4a5068'],
+  panel: ['#3d5f9a', '#222f56'],
+  fanFrame: ['#8a8e96', '#3e4358'],
+  fanBlade: ['#d6dae0', '#7a86a4'],
+  fan: ['#2f343c', '#161922'],
+  entrance: ['#8a8e96', '#3a3f54'],
+  lightOn: ['#ff3030', '#ff5050'],
+  lightOff: ['#7a1c1c', '#4a1a22'],
+};
 export const SKY_LIMITS_LAMPS = 10;
 export const SKY_LIMITS_DISH_LIGHTS = 10;
 export const SKY_LIMITS_BLINK_RATE = 1.6;

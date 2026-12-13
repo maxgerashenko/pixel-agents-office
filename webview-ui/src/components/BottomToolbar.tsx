@@ -72,23 +72,25 @@ export function BottomToolbar({
   const canLaunch = !isBrowserRuntime || terminalAvailable;
   const showUnavailable = isBrowserRuntime && !terminalAvailable;
 
-  // The three controls are a small log cabin in the bottom-left corner (over
+  // Layout and Settings are a small log cabin in the bottom-left corner (over
   // the side forest): the sprite is the scenery, and each control is a wooden
   // sign on one floor. The layout editor's toolbar sits to its right in edit
   // mode.
   const cabin = (agent: ReactNode, layout: ReactNode, settings: ReactNode) => (
-    <div
-      className="absolute bottom-6 left-6 z-44 cabin"
-      style={{ backgroundImage: `url(${cabinUrl})` }}
-    >
-      {agent}
-      <div className="cabin-slot" data-floor="mid">
-        {layout}
+    <>
+      <div
+        className="absolute bottom-6 left-6 z-44 cabin"
+        style={{ backgroundImage: `url(${cabinUrl})` }}
+      >
+        <div className="cabin-slot" data-floor="mid">
+          {layout}
+        </div>
+        <div className="cabin-slot" data-floor="porch">
+          {settings}
+        </div>
       </div>
-      <div className="cabin-slot" data-floor="porch">
-        {settings}
-      </div>
-    </div>
+      <div className="z-44 cabin-agent">{agent}</div>
+    </>
   );
 
   // View only: the same three controls, all disabled, the tooltip saying how
@@ -100,33 +102,24 @@ export function BottomToolbar({
         {label}
       </button>
     );
-    return cabin(
-      <div className="cabin-slot" data-floor="top">
-        {disabled('+ Agent')}
-      </div>,
-      disabled('Layout'),
-      disabled('Settings'),
-    );
+    return cabin(disabled('+ Agent'), disabled('Layout'), disabled('Settings'));
   }
 
   const agentFloor = (
     <>
       {showUnavailable && (
-        <div className="cabin-slot" data-floor="top">
-          <button
-            className="cabin-plank"
-            disabled
-            title={terminalUnavailableReason ?? 'Terminal unavailable on this server.'}
-          >
-            + Agent
-          </button>
-        </div>
+        <button
+          className="cabin-plank"
+          disabled
+          title={terminalUnavailableReason ?? 'Terminal unavailable on this server.'}
+        >
+          + Agent
+        </button>
       )}
       {canLaunch && (
         <div
           ref={launchRef}
-          className="cabin-slot"
-          data-floor="top"
+          className="cabin-agent-wrap"
           // Hover is the desktop secondary gesture (long-press is the mobile
           // one): it opens the drawer without committing to a launch.
           onMouseEnter={() => setIsDrawerOpen(true)}

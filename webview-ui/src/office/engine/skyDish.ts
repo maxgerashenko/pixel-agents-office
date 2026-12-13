@@ -7,10 +7,13 @@
  */
 import {
   SKY_LIMITS_AMBER_BELOW,
-  SKY_LIMITS_BASE_Y_SHARE,
   SKY_LIMITS_BEACON_COLORS,
   SKY_LIMITS_BLINK_RATE,
   SKY_LIMITS_DARK,
+  SKY_LIMITS_DATA_CENTER,
+  SKY_LIMITS_DATA_CENTER_GAP_UNITS,
+  SKY_LIMITS_DATA_CENTER_HEIGHT_UNITS,
+  SKY_LIMITS_DATA_CENTER_WIDTH_UNITS,
   SKY_LIMITS_DISH_BODY,
   SKY_LIMITS_DISH_LIGHT_COLOR,
   SKY_LIMITS_DISH_LIGHT_GLOW_COLOR,
@@ -108,6 +111,8 @@ function glow(p: Pen, x: number, y: number, radius: number, color: string, alpha
 }
 
 const DISH_RADIUS = 18;
+/** Tallest part of the gauge above its base (the mast top and its beacon), in design units. */
+const GAUGE_HEIGHT_UNITS = 48;
 
 function drawDish(p: Pen, used: number, tracking: boolean, night: number): void {
   const r = DISH_RADIUS;
@@ -229,7 +234,7 @@ export function gaugeCenters(
  */
 export function paintSkyLimits(
   ctx: CanvasRenderingContext2D,
-  h: number,
+  horizonY: number,
   px: number,
   office: { x: number; y: number; w: number; h: number } | undefined,
   sec: number,
@@ -242,7 +247,7 @@ export function paintSkyLimits(
     ctx,
     px: px * SKY_LIMITS_PIXEL_SCALE,
     ox: Math.round(x / px) * px,
-    oy: Math.round((office.y + (h - office.y) * SKY_LIMITS_BASE_Y_SHARE) / px) * px,
+    oy: Math.round((horizonY + GAUGE_HEIGHT_UNITS * K * px * SKY_LIMITS_PIXEL_SCALE) / px) * px,
   });
   const dishPen = pen(spot.dishX);
   const mastPen = pen(spot.mastX);
@@ -255,4 +260,91 @@ export function paintSkyLimits(
   }
   drawDish(dishPen, limits.actions, limits.tracking, night);
   drawMast(mastPen, limits.api, limits.tracking, night, sec);
+  const gaugePx = px * SKY_LIMITS_PIXEL_SCALE;
+  paintDataCenter(
+    ctx,
+    gaugePx,
+    Math.round(office.x / 2 / px) * px,
+    dishPen.oy + SKY_LIMITS_DATA_CENTER_GAP_UNITS * K * gaugePx,
+    office.x,
+    sec,
+    night,
+  );
+}
+
+/** The DATA CENTER ALPHA, seen from above like the reference: a fenced lot, a grey roof with
+ *  rows of solar panels, a cooling stack with a fan pair in each corner, an entrance strip. */
+function paintDataCenter(
+  ctx: CanvasRenderingContext2D,
+  gaugePx: number,
+  cx: number,
+  top: number,
+  officeX: number,
+  sec: number,
+  night: number,
+): void {
+  const W = SKY_LIMITS_DATA_CENTER_WIDTH_UNITS;
+  const H = SKY_LIMITS_DATA_CENTER_HEIGHT_UNITS;
+  const u = K * gaugePx;
+  if (officeX < (W + 4) * u) return; // the strip is too narrow: never overlap the office
+  const C = SKY_LIMITS_DATA_CENTER;
+  const x0 = cx - (W * u) / 2;
+  const r = (x: number, y: number, w: number, h: number, pair: readonly [string, string]): void => {
+    ctx.fillStyle = tone(pair, night);
+    const rx = Math.round(x0 + x * u);
+    const ry = Math.round(top + y * u);
+    ctx.fillRect(
+      rx,
+      ry,
+      Math.max(1, Math.round(x0 + (x + w) * u) - rx),
+      Math.max(1, Math.round(top + (y + h) * u) - ry),
+    );
+  };
+  r(0, 0, W, H, C.lawn); // the lot
+  r(0, 0, W, 1, C.fence);
+  r(0, H - 1, W, 1, C.fence);
+  r(0, 0, 1, H, C.fence);
+  r(W - 1, 0, 1, H, C.fence);
+  r(3, 3, W - 6, H - 8, C.yard); // paved yard
+  r(10, 5, W - 20, H - 12, C.wallShade); // the building's shadowed edge
+  r(10, 5, W - 21, H - 13, C.roof);
+  for (let row = 0; row < 6; row++) {
+    const y = 8 + row * 4;
+    r(12, y, 11, 2, C.panel);
+    r(W - 23, y, 11, 2, C.panel);
+  }
+  // cooling fans on the ground in the yards either side of the building: a column each,
+  // the blades turning (a plus, then an x)
+  const turn = Math.floor(sec * 4) % 2 === 0;
+  for (const fx of [4, W - 8]) {
+    for (let row = 0; row < 6; row++) {
+      const fy = 6 + row * 6;
+      r(fx, fy, 4, 4, C.fanFrame);
+      r(fx + 1, fy + 1, 2, 2, C.fan);
+      if (turn) {
+        r(fx + 1, fy, 2, 4, C.fanBlade);
+        r(fx, fy + 1, 4, 2, C.fanBlade);
+      } else {
+        r(fx, fy, 1, 1, C.fanBlade);
+        r(fx + 3, fy, 1, 1, C.fanBlade);
+        r(fx, fy + 3, 1, 1, C.fanBlade);
+        r(fx + 3, fy + 3, 1, 1, C.fanBlade);
+        r(fx + 1, fy + 1, 2, 2, C.fanBlade);
+      }
+      r(fx + 1, fy + 1, 2, 2, C.fan);
+    }
+  }
+  r(W / 2 - 4, H - 7, 8, 3, C.entrance);
+  r(W / 2 - 1, H - 6, 2, 1, C.panel);
+  // a status light on the roof: blinks while the world is awake
+  const on = Math.floor(sec * 1.2) % 2 === 0;
+  r(W / 2 - 1, 6, 2, 2, on ? C.lightOn : C.lightOff);
+  if (on && night > 0.3) {
+    ctx.globalAlpha = 0.2 * night;
+    ctx.fillStyle = C.lightOn[0];
+    ctx.beginPath();
+    ctx.arc(x0 + (W / 2) * u, top + 7 * u, 4 * u, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
 }
