@@ -62,8 +62,3 @@ export const RULES_TIERS: readonly RulesTier[] = [
     ],
   },
 ];
-
-/** 0..1: how full a tier is. */
-export function tierFill(tier: RulesTier): number {
-  return Math.min(1, tier.entries.length / tier.capacity);
-}

@@ -149,6 +149,12 @@
   }
 }
 
+@keyframes rules-led {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 @layer components {
   /* The layout controls as a small log cabin (assets/cabin.png, drawn by
      scripts/draw-cabin.py after the reference): slate roof, brick chimney,

@@ -1,56 +1,248 @@
 import { useState } from 'react';
 
 import { RULES_MODAL_Z_INDEX } from '../constants.js';
-import { RULES_TIERS, type RulesTier, type RulesTierId, tierFill } from './rulesView.js';
+import { RULES_TIERS, type RulesEntry, type RulesTier, type RulesTierId } from './rulesView.js';
 import { Modal } from './ui/Modal.js';
 
-function Drive({ tier, open, onToggle }: { tier: RulesTier; open: boolean; onToggle: () => void }) {
+type Design = 'rack' | 'bios' | 'map';
+
+const DESIGNS: readonly { id: Design; label: string }[] = [
+  { id: 'rack', label: '1 Rack' },
+  { id: 'bios', label: '2 BIOS' },
+  { id: 'map', label: '3 Map' },
+];
+
+/** What each tier means, in a few words. */
+const TIER_HINT: Record<RulesTierId, string> = {
+  short: 'volatile',
+  mid: 'working set',
+  long: 'read-only',
+};
+
+const SAMPLE_NOTICE = 'SAMPLE DATA: not wired to real files';
+
+interface Picked {
+  tier: RulesTier;
+  entry: RulesEntry;
+}
+
+/** The glyph of a tier's slot: a RAM chip, a drive sled, a tape reel. */
+function Glyph({ id }: { id: RulesTierId }) {
+  if (id === 'short') {
+    return (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M2 6h16v8H2z M5 14v3 M9 14v3 M13 14v3 M17 14v3"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
+    );
+  }
+  if (id === 'mid') {
+    return (
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M2 4h16v12H2z M2 12h16 M13 14h3"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
+    );
+  }
   return (
-    <div className="border-2 border-border bg-bg-dark" data-testid={`rules-tier-${tier.id}`}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex w-full items-center gap-[10px] px-6 py-4 text-left cursor-pointer bg-transparent border-0 text-text"
-      >
-        <span className="w-[78px] shrink-0 text-accent-bright">{tier.drive}</span>
-        <span className="w-[100px] shrink-0">{tier.title}</span>
-        <span className="h-[10px] flex-1 border-2 border-border bg-bg">
-          <span
-            className="block h-full bg-accent"
-            style={{ width: `${Math.round(tierFill(tier) * 100)}%` }}
-          />
-        </span>
-        <span className="w-[60px] shrink-0 text-right text-xs text-text-muted">
-          {tier.entries.length}/{tier.capacity}
-        </span>
-        <span className="w-[16px] shrink-0 text-text-muted">{open ? '▾' : '▸'}</span>
-      </button>
-      {open && (
-        <div className="flex flex-col gap-[2px] border-t-2 border-border px-6 py-4 text-xs">
-          {tier.entries.map((e) => (
-            <div key={e.name} className="flex items-baseline gap-[10px]">
-              <span className="w-[210px] shrink-0 break-all">{e.name}</span>
-              <span className="w-[70px] shrink-0 text-text-muted">{e.size}</span>
-              <span className="min-w-0 flex-1 text-text-muted">{e.note}</span>
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx="10" cy="10" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The tile tone steps down from hot to cold, so a tier reads without its label. */
+const TILE_TONE: Record<RulesTierId, string> = {
+  short: 'bg-active-bg',
+  mid: 'bg-btn-bg',
+  long: 'bg-bg-dark',
+};
+
+const LED_TONE: Record<RulesTierId, string> = {
+  short: 'bg-accent-bright',
+  mid: 'bg-accent',
+  long: 'bg-text-muted',
+};
+
+function Led({ id }: { id: RulesTierId }) {
+  return (
+    <span
+      className={`inline-block h-[8px] w-[8px] shrink-0 ${LED_TONE[id]}`}
+      style={
+        id === 'short' ? { animation: 'rules-led 1.2s steps(2, jump-none) infinite' } : undefined
+      }
+    />
+  );
+}
+
+/** Design 1: the front of a server rack, three units, a readout on the right. */
+function RackView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => void }) {
+  return (
+    <div className="flex gap-[10px]" data-testid="rules-design-rack">
+      <div className="flex min-w-0 flex-[3] flex-col gap-[8px]">
+        {RULES_TIERS.map((tier) => (
+          <div key={tier.id} className="border-2 border-border bg-bg-dark p-4">
+            <div className="mb-[6px] flex items-center gap-[8px] text-xs text-text-muted">
+              <Led id={tier.id} />
+              <span className="text-text">{tier.title.toUpperCase()}</span>
+              <span>{TIER_HINT[tier.id]}</span>
             </div>
-          ))}
+            <div className="grid grid-cols-2 gap-[6px]">
+              {tier.entries.map((entry) => {
+                const on = picked.entry === entry;
+                return (
+                  <button
+                    key={entry.name}
+                    type="button"
+                    onClick={() => onPick({ tier, entry })}
+                    className={`flex min-h-[56px] items-center gap-[8px] border-2 px-6 text-left cursor-pointer text-text ${TILE_TONE[tier.id]} ${on ? 'border-accent-bright' : 'border-border'}`}
+                  >
+                    <Glyph id={tier.id} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-all text-sm leading-[20px]">{entry.name}</span>
+                      <span className="block text-xs text-text-muted">{entry.size}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex min-w-0 flex-[2] flex-col gap-[8px] border-2 border-border bg-bg-dark p-6 text-sm">
+        <span className="text-xs text-text-muted">READOUT</span>
+        <span className="break-all text-accent-bright">&gt; {picked.entry.name}</span>
+        <span>{picked.tier.title}</span>
+        <span className="text-text-muted">{picked.entry.size}</span>
+        <span className="text-base">{picked.entry.note}</span>
+        <span className="mt-auto text-xs text-text-muted">{SAMPLE_NOTICE}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Design 2: a BIOS setup screen, one tier per tab, rows with dot leaders and a help pane. */
+function BiosView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => void }) {
+  const [tierId, setTierId] = useState<RulesTierId>(picked.tier.id);
+  const tier = RULES_TIERS.find((t) => t.id === tierId) ?? RULES_TIERS[0];
+  const shown = tier.entries.includes(picked.entry) ? picked.entry : tier.entries[0];
+  return (
+    <div className="flex flex-col gap-[8px]" data-testid="rules-design-bios">
+      <div className="flex gap-[6px]">
+        {RULES_TIERS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTierId(t.id)}
+            className={`min-h-[64px] flex-1 border-2 cursor-pointer text-base text-text ${t.id === tierId ? 'border-accent-bright bg-active-bg' : 'border-border bg-bg-dark'}`}
+          >
+            <span className="block">{t.title.toUpperCase()}</span>
+            <span className="block text-xs text-text-muted">{TIER_HINT[t.id]}</span>
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-[10px]">
+        <div className="flex min-w-0 flex-[3] flex-col border-2 border-border bg-bg-dark">
+          {tier.entries.map((entry) => {
+            const on = entry === shown;
+            return (
+              <button
+                key={entry.name}
+                type="button"
+                onClick={() => onPick({ tier, entry })}
+                className={`flex min-h-[48px] items-baseline gap-[6px] border-0 px-6 py-4 text-left cursor-pointer text-sm ${on ? 'bg-accent text-text' : 'bg-transparent text-text'}`}
+              >
+                <span className="shrink-0">{entry.name}</span>
+                <span className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-text-muted">
+                  ..........................................................
+                </span>
+                <span className="shrink-0">{entry.size}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
+        <div className="flex min-w-0 flex-[2] flex-col gap-[8px] border-2 border-border bg-bg-dark p-6">
+          <span className="text-xs text-text-muted">HELP</span>
+          <span className="text-base">{shown.note}</span>
+          <span className="mt-auto text-xs text-text-muted">SAMPLE VALUES</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Design 3: a memory map, three bands of blocks, a detail strip along the bottom. */
+function MapView({ picked, onPick }: { picked: Picked; onPick: (p: Picked) => void }) {
+  return (
+    <div className="flex flex-col gap-[8px]" data-testid="rules-design-map">
+      {RULES_TIERS.map((tier, i) => (
+        <div key={tier.id} className="flex items-stretch gap-[6px]">
+          <div className="flex w-[84px] shrink-0 flex-col justify-center border-2 border-border bg-bg-dark px-4 text-xs">
+            <span className="text-text-muted">0x{(i * 64).toString(16).padStart(2, '0')}</span>
+            <span>{tier.title.split(' ')[0].toUpperCase()}</span>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-wrap gap-[6px]">
+            {tier.entries.map((entry) => {
+              const on = picked.entry === entry;
+              return (
+                <button
+                  key={entry.name}
+                  type="button"
+                  onClick={() => onPick({ tier, entry })}
+                  className={`min-h-[56px] min-w-[120px] flex-1 border-2 px-6 text-left cursor-pointer text-sm text-text ${TILE_TONE[tier.id]} ${on ? 'border-accent-bright' : 'border-border'}`}
+                  style={
+                    tier.id === 'short' && on
+                      ? { animation: 'rules-led 1.2s steps(2, jump-none) infinite' }
+                      : undefined
+                  }
+                >
+                  <span className="block break-all">{entry.name}</span>
+                  <span className="block text-xs text-text-muted">{entry.size}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <div className="border-2 border-border bg-bg-dark p-6 text-sm">
+        <span className="text-accent-bright">&gt; {picked.entry.name}</span>{' '}
+        <span className="text-text-muted">
+          {picked.entry.size} · {picked.tier.title.toLowerCase()}
+        </span>
+        <div className="text-base">{picked.entry.note}</div>
+        <div className="text-xs text-text-muted">{SAMPLE_NOTICE}</div>
+      </div>
     </div>
   );
 }
 
 /**
- * The data center's rules view, laid out like a computer's storage: the three memory tiers (short
- * term = RAM, mid term = SSD, long term = archive) as drives with a fill bar; tap one to list what
- * is in it. The entries are sample data for now (see rulesView.ts).
+ * The data center's rules view: the three memory tiers (short, mid, long term) as a computer
+ * view. Three designs to pick between while the look is settled; the entries are sample data
+ * (see rulesView.ts).
  */
-export function RulesModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const [open, setOpen] = useState<Record<RulesTierId, boolean>>({
-    short: true,
-    mid: true,
-    long: true,
+export function RulesModal({
+  isOpen,
+  onClose,
+  initialDesign = 'rack',
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  initialDesign?: Design;
+}) {
+  const [design, setDesign] = useState<Design>(initialDesign);
+  const [picked, setPicked] = useState<Picked>({
+    tier: RULES_TIERS[2],
+    entry: RULES_TIERS[2].entries[0],
   });
   return (
     <Modal
@@ -58,21 +250,24 @@ export function RulesModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
       onClose={onClose}
       title="DATA CENTER ALPHA · rules"
       zIndex={RULES_MODAL_Z_INDEX}
-      className="min-w-[min(720px,100%)]!"
+      className="min-w-[min(760px,100%)]!"
     >
       <div className="flex flex-col gap-[8px] px-4 pb-4" data-testid="rules-view">
-        <div className="flex items-center justify-between text-xs text-text-muted">
-          <span>memory.sys</span>
-          <span>sample data</span>
+        <div className="flex gap-[6px]">
+          {DESIGNS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setDesign(d.id)}
+              className={`min-h-[36px] border-2 px-6 cursor-pointer text-xs text-text ${d.id === design ? 'border-accent-bright bg-active-bg' : 'border-border bg-bg-dark'}`}
+            >
+              {d.label}
+            </button>
+          ))}
         </div>
-        {RULES_TIERS.map((tier) => (
-          <Drive
-            key={tier.id}
-            tier={tier}
-            open={open[tier.id]}
-            onToggle={() => setOpen((o) => ({ ...o, [tier.id]: !o[tier.id] }))}
-          />
-        ))}
+        {design === 'rack' && <RackView picked={picked} onPick={setPicked} />}
+        {design === 'bios' && <BiosView picked={picked} onPick={setPicked} />}
+        {design === 'map' && <MapView picked={picked} onPick={setPicked} />}
       </div>
     </Modal>
   );
