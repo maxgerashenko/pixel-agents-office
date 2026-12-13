@@ -30,6 +30,7 @@ import type { ConsentEffects } from './providers/hook/consentExecutor.js';
 import { applyConsentChoice } from './providers/hook/consentExecutor.js';
 import { hooksConsentRequest } from './providers/hook/consentGate.js';
 import { claudeProvider, hookProviderById, hookProviders } from './providers/index.js';
+import type { RulesTracker } from './rulesTracker.js';
 import type { TaskTracker } from './taskTracker.js';
 import type { PtySessionManager } from './terminal/ptySessionManager.js';
 import { launchStandaloneAgent } from './terminal/standaloneAgentLauncher.js';
@@ -70,6 +71,7 @@ export interface ClientMessageContext {
   /** Current issue board, replayed on webviewReady (display data). */
   issueBoard?: IssueBoardTracker;
   githubLimits?: GithubLimitsTracker;
+  rules?: RulesTracker;
   /** Honeypot tally, replayed on webviewReady (display data). */
   honeypot?: HoneypotTracker;
   store: AgentStateStore;
@@ -507,6 +509,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   if (ctx.cloudSessions) send(ctx.cloudSessions.currentMessage());
   if (ctx.issueBoard) send(ctx.issueBoard.currentMessage());
   if (ctx.githubLimits) send(ctx.githubLimits.currentMessage());
+  if (ctx.rules) send(ctx.rules.currentMessage());
   if (ctx.honeypot) send(ctx.honeypot.currentMessage());
 
   // 1. Provider capabilities (must arrive before any agent messages)

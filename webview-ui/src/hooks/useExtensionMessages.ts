@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { diffAreaRenames, renameAreaInMappings } from '../../../core/src/areaRenames.js';
 import type { HoneypotUpdate, HooksConsentRequest } from '../../../core/src/messages.js';
+import { setRulesUpdate } from '../components/rulesData.js';
 import type { UsageView } from '../components/usageView.js';
 import { asUsageWindow } from '../components/usageView.js';
 import { playDoneSound, playPermissionSound, setSoundEnabled } from '../notificationSound.js';
@@ -827,6 +828,8 @@ export function useExtensionMessages(
           latestCloudSessions = msg.sessions as CloudSessionView[];
           if (layoutReadyRef.current) syncCloudSessions(os, latestCloudSessions);
         }
+      } else if (msg.type === 'rulesUpdate') {
+        setRulesUpdate(msg as { found?: unknown; tiers?: unknown });
       } else if (msg.type === 'githubLimitsUpdate') {
         const share = (limit: unknown): number | null => {
           const l = limit as { used?: number; limit?: number } | undefined;

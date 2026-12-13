@@ -30,6 +30,7 @@ export type ServerMessage =
   | TasksUpdate
   | CloudSessionsUpdate
   | GithubLimitsUpdate
+  | RulesUpdate
   | IssueBoardUpdate
   | HoneypotUpdate
   | LayoutLoaded
@@ -275,6 +276,26 @@ export interface GithubLimit {
   resetsAt?: number;
 }
 
+export interface RulesUpdate {
+  type: 'rulesUpdate';
+  found: boolean;
+  tiers: RulesTier[];
+}
+
+export interface RulesTier {
+  id: AnonymousSchema_101;
+  entries: RulesEntry[];
+}
+
+export type AnonymousSchema_101 = 'short' | 'mid' | 'long';
+
+export interface RulesEntry {
+  name: string;
+  size: string;
+  note: string;
+  items: string[];
+}
+
 export interface IssueBoardUpdate {
   type: 'issueBoardUpdate';
   issues: IssueBoardCard[];
@@ -287,7 +308,7 @@ export interface IssueBoardCard {
   status: IssueBoardStatus;
   url: string;
   progress?: IssueBoardProgress;
-  details: AnonymousSchema_104;
+  details: AnonymousSchema_114;
 }
 
 export type IssueBoardStatus =
@@ -302,7 +323,7 @@ export type IssueBoardStatus =
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
 
-export interface AnonymousSchema_104 {
+export interface AnonymousSchema_114 {
   labels: string[];
   beforeAfter: string;
   doneWhen: string;
@@ -311,15 +332,15 @@ export interface AnonymousSchema_104 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_115[];
+  decisions: AnonymousSchema_125[];
 }
 
-export interface AnonymousSchema_115 {
+export interface AnonymousSchema_125 {
   question: string;
-  options: AnonymousSchema_118[];
+  options: AnonymousSchema_128[];
 }
 
-export interface AnonymousSchema_118 {
+export interface AnonymousSchema_128 {
   label: string;
   recommended: boolean;
   ticked: boolean;
@@ -338,12 +359,12 @@ export interface HoneypotHit {
   method: string;
   path: string;
   source: string;
-  origin: AnonymousSchema_131;
+  origin: AnonymousSchema_141;
   alarm: boolean;
   ageMs: number;
 }
 
-export type AnonymousSchema_131 = 'decoy' | 'app';
+export type AnonymousSchema_141 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';
