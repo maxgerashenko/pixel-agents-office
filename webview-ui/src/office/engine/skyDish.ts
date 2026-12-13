@@ -45,14 +45,6 @@ export interface SkyLimits {
 
 let limits: SkyLimits | null = null;
 
-/** The data center as last drawn, in device pixels: a tap there opens the attack log. */
-let dataCenterHit: { x0: number; x1: number; y0: number; y1: number } | null = null;
-
-export function skyDataCenterAt(deviceX: number, deviceY: number): boolean {
-  const h = dataCenterHit;
-  return !!h && deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1;
-}
-
 /** Set what the gauge shows (null = hide it). */
 export function setSkyLimits(next: SkyLimits | null): void {
   limits = next;
@@ -247,7 +239,6 @@ export function paintSkyLimits(
   sec: number,
   night: number,
 ): void {
-  dataCenterHit = null;
   if (!limits || !office) return;
   const spot = gaugeCenters(office.x, px * SKY_LIMITS_PIXEL_SCALE);
   if (!spot) return;
@@ -296,7 +287,6 @@ function paintDataCenter(
   if (officeX < (W + 4) * u) return; // the strip is too narrow: never overlap the office
   const C = SKY_LIMITS_DATA_CENTER;
   const x0 = cx - (W * u) / 2;
-  dataCenterHit = null;
   const r = (x: number, y: number, w: number, h: number, pair: readonly [string, string]): void => {
     ctx.fillStyle = tone(pair, night);
     const rx = Math.round(x0 + x * u);
@@ -316,12 +306,6 @@ function paintDataCenter(
   const FY1 = 26;
   const DX = 12; // the roof and side wall recede this far right and up
   const DY = 12;
-  dataCenterHit = {
-    x0: x0 + FX0 * u,
-    x1: x0 + (FX1 + DX) * u,
-    y0: top + (FY0 - DY) * u,
-    y1: top + FY1 * u,
-  };
   // a soft shadow on the forest floor under it
   r(FX0 - 1, FY1, FX1 - FX0 + DX + 2, 2, C.wallShade);
   // roof face: rows from the back edge to the front edge, each shifted left as it nears
