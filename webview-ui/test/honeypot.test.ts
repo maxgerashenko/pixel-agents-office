@@ -164,3 +164,8 @@ test('the server says whether the decoy listens', () => {
   setHoneypot(update(0, 0), 0);
   assert.equal(getHoneypot()?.active, true);
 });
+
+test('the tally remembers when it arrived, so the attack log can age each hit', () => {
+  setHoneypot(update(1, 0), 4200);
+  assert.equal(getHoneypot()?.receivedAt, 4200);
+});
