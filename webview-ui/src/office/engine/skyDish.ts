@@ -301,9 +301,9 @@ function paintDataCenter(
   // 3/4 view: a box with a roof face carrying the cooling fans, a lit front wall and a shaded
   // right wall, standing straight on the forest floor
   const FX0 = 2; // front wall x range
-  const FX1 = 46;
-  const FY0 = 14; // front wall y range (top edge = roof front edge)
-  const FY1 = 30;
+  const FX1 = 54;
+  const FY0 = 16; // front wall y range (top edge = roof front edge)
+  const FY1 = 26;
   const DX = 12; // the roof and side wall recede this far right and up
   const DY = 12;
   // a soft shadow on the forest floor under it
@@ -324,25 +324,23 @@ function paintDataCenter(
   r(FX0, FY0, FX1 - FX0, 1, C.roofEdge);
   r(FX0, FY1 - 1, FX1 - FX0, 1, C.wallEdge);
   const blink = Math.floor(sec * 2);
-  for (let row = 0; row < 2; row++) {
-    for (let k = 0; k < 10; k++) {
-      const lit = (blink + k * 3 + row * 5) % 4 !== 0;
-      const wx = FX0 + 3 + k * 4;
-      if (k === 5) continue; // the door column
-      r(wx, FY0 + 3 + row * 4, 3, 2, C.windowFrame);
-      r(wx, FY0 + 3 + row * 4, 3, 1, lit ? C.windowLit : C.windowOff);
-    }
+  for (let k = 0; k < 12; k++) {
+    if (k === 5 || k === 6) continue; // the door
+    const lit = (blink + k * 3) % 4 !== 0;
+    const wx = FX0 + 3 + k * 4;
+    r(wx, FY0 + 3, 3, 2, C.windowFrame);
+    r(wx, FY0 + 3, 3, 1, lit ? C.windowLit : C.windowOff);
   }
-  r(FX0 + 22, FY1 - 7, 4, 6, C.door);
-  r(FX0 + 23, FY1 - 6, 2, 5, C.doorLit);
-  // the cooling fans sit on the roof, two rows of six, blades turning (a plus, then an x)
+  r(FX0 + 24, FY1 - 7, 4, 6, C.door);
+  r(FX0 + 25, FY1 - 6, 2, 5, C.doorLit);
+  // the roof carries one row of cooling fans at the back (blades turning, a plus then an x)
+  // and two rows of solar panels in front of them
   const turn = Math.floor(sec * 4) % 2 === 0;
-  for (let row = 0; row < 2; row++) {
-    const i = 2 + row * 5; // how far down the roof face this row is
-    const shift = DX - (i * DX) / DY;
-    const fy = FY0 - DY + i;
-    for (let k = 0; k < 6; k++) {
-      const fx = FX0 + shift + 2 + k * 7;
+  const roofRow = (i: number): [number, number] => [FX0 + DX - (i * DX) / DY, FY0 - DY + i];
+  {
+    const [rx, fy] = roofRow(1);
+    for (let k = 0; k < 7; k++) {
+      const fx = rx + 2 + k * 7;
       r(fx, fy, 5, 3, C.fanFrame);
       r(fx + 1, fy, 3, 3, C.fan);
       if (turn) {
@@ -356,6 +354,10 @@ function paintDataCenter(
         r(fx + 2, fy + 1, 1, 1, C.fanBlade);
       }
     }
+  }
+  for (const i of [5, 8]) {
+    const [rx, py] = roofRow(i);
+    for (let k = 0; k < 3; k++) r(rx + 2 + k * 17, py, 15, 2, C.panel);
   }
   // a status light on the roof: blinks while the world is awake
   const on = Math.floor(sec * 1.2) % 2 === 0;
