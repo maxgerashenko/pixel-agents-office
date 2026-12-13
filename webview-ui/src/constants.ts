@@ -1568,8 +1568,7 @@ export const SKY_LIMITS_SIZE_SHARE = 0.8 / 1.5;
  *  it grows and shrinks with the zoom like the sprites), centred in the forest left of the office. */
 export const SKY_LIMITS_GAP_UNITS = 15;
 /** The data center's size in design units, and the gap below the dish and mast base. */
-export const SKY_LIMITS_DATA_CENTER_WIDTH_UNITS = 48;
-export const SKY_LIMITS_DATA_CENTER_HEIGHT_UNITS = 48;
+export const SKY_LIMITS_DATA_CENTER_WIDTH_UNITS = 62;
 export const SKY_LIMITS_DATA_CENTER_GAP_UNITS = 12;
 /** Day then night colour of each data center part. */
 export const SKY_LIMITS_DATA_CENTER: Record<string, readonly [string, string]> = {

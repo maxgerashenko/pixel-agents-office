@@ -12,7 +12,6 @@ import {
   SKY_LIMITS_DARK,
   SKY_LIMITS_DATA_CENTER,
   SKY_LIMITS_DATA_CENTER_GAP_UNITS,
-  SKY_LIMITS_DATA_CENTER_HEIGHT_UNITS,
   SKY_LIMITS_DATA_CENTER_WIDTH_UNITS,
   SKY_LIMITS_DISH_BODY,
   SKY_LIMITS_DISH_LIGHT_COLOR,
@@ -284,7 +283,6 @@ function paintDataCenter(
   night: number,
 ): void {
   const W = SKY_LIMITS_DATA_CENTER_WIDTH_UNITS;
-  const H = SKY_LIMITS_DATA_CENTER_HEIGHT_UNITS;
   const u = K * gaugePx;
   if (officeX < (W + 4) * u) return; // the strip is too narrow: never overlap the office
   const C = SKY_LIMITS_DATA_CENTER;
@@ -300,34 +298,21 @@ function paintDataCenter(
       Math.max(1, Math.round(top + (y + h) * u) - ry),
     );
   };
-  // 3/4 view: a lawn, a box with a roof face (solar panels), a lit front wall and a shaded
-  // right wall, and round cooling fans standing on the ground in front of it
-  const FX0 = 4; // front wall x range
-  const FX1 = 34;
-  const FY0 = 20; // front wall y range (top edge = roof front edge)
-  const FY1 = 36;
-  const DX = 8; // the roof and side wall recede this far right and up
-  const DY = 10;
-  r(0, 6, W, H - 6, C.lawn);
-  r(0, 6, W, 1, C.fence);
-  r(0, H - 1, W, 1, C.fence);
-  r(0, 6, 1, H - 6, C.fence);
-  r(W - 1, 6, 1, H - 6, C.fence);
-  r(2, 8, W - 4, H - 10, C.yard);
-  // the shadow the building throws to the right
-  r(FX1 + DX, FY0 - DY + 6, 4, FY1 - FY0 + 2, C.wallShade);
+  // 3/4 view: a box with a roof face carrying the cooling fans, a lit front wall and a shaded
+  // right wall, standing straight on the forest floor
+  const FX0 = 2; // front wall x range
+  const FX1 = 46;
+  const FY0 = 14; // front wall y range (top edge = roof front edge)
+  const FY1 = 30;
+  const DX = 12; // the roof and side wall recede this far right and up
+  const DY = 12;
+  // a soft shadow on the forest floor under it
+  r(FX0 - 1, FY1, FX1 - FX0 + DX + 2, 2, C.wallShade);
   // roof face: rows from the back edge to the front edge, each shifted left as it nears
   for (let i = 0; i <= DY; i++) {
     const y = FY0 - DY + i;
     const shift = DX - (i * DX) / DY;
     r(FX0 + shift, y, FX1 - FX0, 1, i === 0 ? C.roofEdge : C.roof);
-  }
-  for (let row = 0; row < 3; row++) {
-    const i = 2 + row * 3;
-    const y = FY0 - DY + i;
-    const shift = DX - (i * DX) / DY;
-    r(FX0 + shift + 3, y, 10, 1, C.panel);
-    r(FX0 + shift + 16, y, 10, 1, C.panel);
   }
   // right wall: columns that climb as they recede
   for (let c = 0; c < DX; c++) {
@@ -340,43 +325,46 @@ function paintDataCenter(
   r(FX0, FY1 - 1, FX1 - FX0, 1, C.wallEdge);
   const blink = Math.floor(sec * 2);
   for (let row = 0; row < 2; row++) {
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 10; k++) {
       const lit = (blink + k * 3 + row * 5) % 4 !== 0;
       const wx = FX0 + 3 + k * 4;
-      if (k === 3) continue; // the door column
+      if (k === 5) continue; // the door column
       r(wx, FY0 + 3 + row * 4, 3, 2, C.windowFrame);
       r(wx, FY0 + 3 + row * 4, 3, 1, lit ? C.windowLit : C.windowOff);
     }
   }
-  r(FX0 + 13, FY1 - 7, 4, 6, C.door);
-  r(FX0 + 14, FY1 - 6, 2, 5, C.doorLit);
-  // fans stand on the ground in front: a round top (blades turning) and a short drum below
+  r(FX0 + 22, FY1 - 7, 4, 6, C.door);
+  r(FX0 + 23, FY1 - 6, 2, 5, C.doorLit);
+  // the cooling fans sit on the roof, two rows of six, blades turning (a plus, then an x)
   const turn = Math.floor(sec * 4) % 2 === 0;
-  for (const fx of [4, 14, 28, 38]) {
-    const fy = FY1 + 3;
-    r(fx, fy + 2, 6, 3, C.fanFrame);
-    r(fx, fy + 4, 6, 1, C.wallEdge);
-    r(fx, fy, 6, 3, C.fanFrame);
-    r(fx + 1, fy, 4, 3, C.fan);
-    if (turn) {
-      r(fx + 2, fy, 2, 3, C.fanBlade);
-      r(fx + 1, fy + 1, 4, 1, C.fanBlade);
-    } else {
-      r(fx + 1, fy, 1, 1, C.fanBlade);
-      r(fx + 4, fy, 1, 1, C.fanBlade);
-      r(fx + 1, fy + 2, 1, 1, C.fanBlade);
-      r(fx + 4, fy + 2, 1, 1, C.fanBlade);
-      r(fx + 2, fy + 1, 2, 1, C.fanBlade);
+  for (let row = 0; row < 2; row++) {
+    const i = 2 + row * 5; // how far down the roof face this row is
+    const shift = DX - (i * DX) / DY;
+    const fy = FY0 - DY + i;
+    for (let k = 0; k < 6; k++) {
+      const fx = FX0 + shift + 2 + k * 7;
+      r(fx, fy, 5, 3, C.fanFrame);
+      r(fx + 1, fy, 3, 3, C.fan);
+      if (turn) {
+        r(fx + 2, fy, 1, 3, C.fanBlade);
+        r(fx + 1, fy + 1, 3, 1, C.fanBlade);
+      } else {
+        r(fx + 1, fy, 1, 1, C.fanBlade);
+        r(fx + 3, fy, 1, 1, C.fanBlade);
+        r(fx + 1, fy + 2, 1, 1, C.fanBlade);
+        r(fx + 3, fy + 2, 1, 1, C.fanBlade);
+        r(fx + 2, fy + 1, 1, 1, C.fanBlade);
+      }
     }
   }
   // a status light on the roof: blinks while the world is awake
   const on = Math.floor(sec * 1.2) % 2 === 0;
-  r(FX0 + 17, FY0 - 6, 2, 2, on ? C.lightOn : C.lightOff);
+  r(FX1 - 3, FY0 + 2, 2, 2, on ? C.lightOn : C.lightOff);
   if (on && night > 0.3) {
     ctx.globalAlpha = 0.2 * night;
     ctx.fillStyle = C.lightOn[0];
     ctx.beginPath();
-    ctx.arc(x0 + (FX0 + 18) * u, top + (FY0 - 5) * u, 4 * u, 0, Math.PI * 2);
+    ctx.arc(x0 + (FX1 - 2) * u, top + (FY0 + 3) * u, 4 * u, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
   }
