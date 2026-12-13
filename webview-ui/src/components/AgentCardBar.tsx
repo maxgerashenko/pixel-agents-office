@@ -27,6 +27,8 @@ interface AgentCardBarProps {
   statusFor: (agentId: number) => TabStatus | null;
   onSelect: (agentId: number) => void;
   onClose: (agentId: number) => void;
+  /** Tap on the Needs you label (null: list all) or on a waiting card (that agent). */
+  onNeedsYou?: (agentId: number | null) => void;
 }
 
 /**
@@ -60,6 +62,7 @@ export function AgentCardBar({
   statusFor,
   onSelect,
   onClose,
+  onNeedsYou,
 }: AgentCardBarProps) {
   const [order, setOrder] = useState<number[]>(agentIds);
   // Filter: only the agents with an open permission prompt (the pink / purple flashing cards).
@@ -132,16 +135,27 @@ export function AgentCardBar({
       onWheel={handleWheel}
     >
       {needing.size > 0 && (
-        <button
-          type="button"
-          data-needs-you-filter
-          aria-pressed={filtering}
-          title={filtering ? 'Show all agents' : 'Show only agents that need you'}
-          className={`shrink-0 self-center px-6 py-2 border-2 border-border cursor-pointer needs-you-card ${filtering ? 'bg-active-bg' : 'bg-bg'}`}
-          onClick={() => setOnlyNeedsYou((on) => !on)}
-        >
-          {filtering ? `Needs you ${needing.size} · show all` : `Needs you ${needing.size}`}
-        </button>
+        <div className="shrink-0 self-center flex items-center gap-2">
+          <button
+            type="button"
+            data-needs-you-label
+            title="See what needs you"
+            className="px-6 py-2 border-2 border-border cursor-pointer needs-you-card bg-bg"
+            onClick={() => onNeedsYou?.(null)}
+          >
+            {`Needs you ${needing.size}`}
+          </button>
+          <button
+            type="button"
+            data-needs-you-filter
+            aria-pressed={filtering}
+            title={filtering ? 'Show all agents' : 'Show only agents that need you'}
+            className={`px-4 py-2 border-2 border-border cursor-pointer ${filtering ? 'bg-active-bg' : 'bg-bg'}`}
+            onClick={() => setOnlyNeedsYou((on) => !on)}
+          >
+            {filtering ? 'all' : 'only'}
+          </button>
+        </div>
       )}
       {shown.map((agentId) => (
         <div
@@ -158,7 +172,7 @@ export function AgentCardBar({
             appearance={getAppearance(agentId)}
             name={getName(agentId)}
             status={statusFor(agentId)}
-            onSelect={onSelect}
+            onSelect={needing.has(agentId) && onNeedsYou ? onNeedsYou : onSelect}
             onClose={onClose}
           />
         </div>

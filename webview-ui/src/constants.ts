@@ -1403,6 +1403,8 @@ export const WHITEBOARD_PLATE_COLOR = '#efebe8';
 export const WHITEBOARD_REFRESH_MS = 1000;
 export const WHITEBOARD_MODAL_Z_INDEX = 52;
 export const ATTACK_LOG_MODAL_Z_INDEX = 52;
+/** z-index of the "Needs you" popup (what each waiting agent is asking). */
+export const NEEDS_YOU_MODAL_Z_INDEX = 53;
 export const RULES_MODAL_Z_INDEX = 52;
 /** The attack log re-reads its ages this often while open. */
 export const ATTACK_LOG_REFRESH_MS = 1000;

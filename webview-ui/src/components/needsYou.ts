@@ -2,6 +2,7 @@ import { skyAt } from '../office/engine/skyCycle.js';
 
 /** The tool rows an agent has open, reduced to what the alert needs. */
 interface ToolRow {
+  status?: string;
   done: boolean;
   permissionWait?: boolean;
 }
@@ -23,4 +24,18 @@ export function agentsNeedingPermission(
  *  test the fast-forward button uses). The alert is pink then, purple else. */
 export function needsYouSkyIsNight(t: number): boolean {
   return skyAt(t).starAlpha >= 0.5;
+}
+
+/** What each waiting agent is asking for: the status line of every tool still
+ *  blocked on a permission answer ("Running: git push", "Editing foo.ts").
+ *  Keyed by agent id; agents with nothing pending are absent. */
+export function permissionRequests(
+  agentTools: Readonly<Record<number, readonly ToolRow[] | undefined>>,
+): Record<number, string[]> {
+  const out: Record<number, string[]> = {};
+  for (const [key, tools] of Object.entries(agentTools)) {
+    const asks = (tools ?? []).filter((t) => t.permissionWait && !t.done);
+    if (asks.length > 0) out[Number(key)] = asks.map((t) => t.status || 'a tool');
+  }
+  return out;
 }
