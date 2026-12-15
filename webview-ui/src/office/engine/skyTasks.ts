@@ -13,7 +13,6 @@
  */
 import {
   SKY_ACTIVE_LABEL_GAP_UNITS,
-  SKY_ACTIVE_LABEL_SIZE_UNITS,
   SKY_ACTIVE_LEG_COLOR,
   SKY_ACTIVE_NUMBER_COLOR,
   SKY_ACTIVE_NUMBER_SIZE_UNITS,
@@ -992,43 +991,68 @@ function textWidth(ctx: CanvasRenderingContext2D, text: string, size: number): n
   return ctx.measureText?.(text)?.width ?? text.length * size * 0.6;
 }
 
-/** "ACTIVE n" centred just above the field. */
+const HIGHS_KEY = 'pixel-agents-active-highs';
+let highs: { day: string; today: number; ever: number } | null = null;
+
+/** Today's and all-time highest active counts, kept in localStorage; call with the current count. */
+export function updateActiveHighs(count: number): { today: number; ever: number } {
+  const day = new Date().toISOString().slice(0, 10);
+  if (!highs) {
+    highs = { day, today: 0, ever: 0 };
+    try {
+      const raw = JSON.parse(globalThis.localStorage?.getItem(HIGHS_KEY) ?? 'null');
+      if (raw && typeof raw.ever === 'number') {
+        highs = { day: raw.day, today: raw.today ?? 0, ever: raw.ever };
+      }
+    } catch {
+      /* no storage: keep in memory */
+    }
+  }
+  if (highs.day !== day) highs = { day, today: 0, ever: highs.ever };
+  if (count > highs.today || count > highs.ever) {
+    highs.today = Math.max(highs.today, count);
+    highs.ever = Math.max(highs.ever, count);
+    try {
+      globalThis.localStorage?.setItem(HIGHS_KEY, JSON.stringify(highs));
+    } catch {
+      /* ignore */
+    }
+  }
+  return { today: highs.today, ever: highs.ever };
+}
+
+/** Three numbers on a taxiway-style sign: active now, today's high, all-time high. */
 export function drawActiveCount(
   ctx: CanvasRenderingContext2D,
   field: Airfield,
   px: number,
   count: number,
 ): void {
-  const size = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_LABEL_SIZE_UNITS * px);
   const big = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_NUMBER_SIZE_UNITS * px);
-  const word = 'ACTIVE ';
-  const num = String(count);
+  const h = updateActiveHighs(count);
+  // active now, today's high, all-time high: three numbers in a row, each in a two-digit slot
+  const nums = [count, h.today, h.ever].map((n) => String(Math.min(99, n)));
   const cx = field.left + (field.width + field.twinDx) / 2;
   const y = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
-  ctx.textAlign = 'left';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
-  ctx.font = `${size}px 'FS Pixel Sans'`;
-  const wordW = textWidth(ctx, word, size);
   ctx.font = `${big}px 'FS Pixel Sans'`;
-  const numW = textWidth(ctx, num, big);
-  const x = cx - (wordW + numW) / 2;
-  // one plate behind the whole label, like a taxiway sign, standing on two legs
-  const pad = px * 1.5;
-  const plateW = wordW + numW + 2 * pad;
+  const slotW = textWidth(ctx, '00', big);
+  const gap = 2 * px;
+  const pad = px;
+  const plateW = 3 * slotW + 2 * gap + 2 * pad;
+  const x = cx - plateW / 2;
   const legW = Math.max(px, Math.round(px * 1.5));
   const legTop = y + pad;
   ctx.fillStyle = SKY_ACTIVE_LEG_COLOR;
-  for (const lx of [x - pad + 2 * px, x - pad + plateW - 2 * px - legW])
+  for (const lx of [x + 2 * px, x + plateW - 2 * px - legW])
     ctx.fillRect(lx, legTop, legW, field.top - legTop);
   ctx.fillStyle = SKY_PR_NUMBER_SHADOW_COLOR;
-  ctx.fillRect(x - pad + 1, y - big - pad + 1, plateW, big + 2 * pad);
+  ctx.fillRect(x + 1, y - big - pad + 1, plateW, big + 2 * pad);
   ctx.fillStyle = SKY_ACTIVE_PLATE_COLOR;
-  ctx.fillRect(x - pad, y - big - pad, plateW, big + 2 * pad);
+  ctx.fillRect(x, y - big - pad, plateW, big + 2 * pad);
   ctx.fillStyle = SKY_ACTIVE_NUMBER_COLOR;
-  ctx.font = `${size}px 'FS Pixel Sans'`;
-  ctx.fillText(word, x, y);
-  ctx.font = `${big}px 'FS Pixel Sans'`;
-  ctx.fillText(num, x + wordW, y);
+  nums.forEach((n, i) => ctx.fillText(n, x + pad + slotW / 2 + i * (slotW + gap), y));
 }
 
 /** The planes that are on the airfield (parked, taxiing, rolling): drawn above the field, whatever the hour. */

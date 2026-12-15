@@ -79,22 +79,19 @@ test('activeTaskCount counts coding, tests, design and review, not waiting statu
   assert.equal(activeTaskCount(list), 5);
 });
 
-test('the ACTIVE count is drawn bigger than the word beside it', () => {
-  const fonts: string[] = [];
+test('the sign shows active now, today and all-time highs in a row', () => {
   const texts: string[] = [];
   const ctx = {
-    set font(v: string) {
-      fonts.push(v);
-    },
+    set font(_v: string) {},
     measureText: (t: string) => ({ width: t.length * 5 }),
     fillRect: () => {},
     fillText: (t: string) => {
-      texts.push(`${t}@${fonts[fonts.length - 1]}`);
+      texts.push(t);
     },
   } as unknown as CanvasRenderingContext2D;
   const field = { left: 0, top: 100, width: 50, twinDx: 0 } as never;
-  drawActiveCount(ctx, field, 2, 7);
-  const size = (t: string): number =>
-    Number(/@(\d+)px/.exec(texts.find((x) => x.startsWith(t)) ?? '')?.[1]);
-  assert.ok(size('7') > size('ACTIVE'));
+  drawActiveCount(ctx, field, 2, 3);
+  assert.equal(texts.length, 3);
+  assert.equal(texts[0], '3');
+  assert.ok(Number(texts[1]) >= 3 && Number(texts[2]) >= Number(texts[1]));
 });

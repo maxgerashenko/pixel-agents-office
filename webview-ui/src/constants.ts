@@ -1402,7 +1402,6 @@ export const SKY_ACTIVE_STAGES = [
 ] as const;
 /** The ACTIVE label stands this many sprite pixels above the field. */
 export const SKY_ACTIVE_LABEL_GAP_UNITS = 6;
-export const SKY_ACTIVE_LABEL_SIZE_UNITS = 4;
 /** The ACTIVE count itself is drawn this big, like the numbers on the buildings. */
 export const SKY_ACTIVE_NUMBER_SIZE_UNITS = 9;
 /** Aviation taxiway-sign look: black lettering on a yellow plate. */
