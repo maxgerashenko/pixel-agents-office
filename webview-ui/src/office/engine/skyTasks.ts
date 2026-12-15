@@ -16,6 +16,7 @@ import {
   SKY_ACTIVE_LABEL_SIZE_UNITS,
   SKY_ACTIVE_LEG_COLOR,
   SKY_ACTIVE_NUMBER_COLOR,
+  SKY_ACTIVE_NUMBER_SIZE_UNITS,
   SKY_ACTIVE_PLATE_COLOR,
   SKY_ACTIVE_STAGES,
   SKY_AIRFIELD_CLEARANCE,
@@ -999,15 +1000,17 @@ function drawActiveCount(
   count: number,
 ): void {
   const size = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_LABEL_SIZE_UNITS * px);
+  const big = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_NUMBER_SIZE_UNITS * px);
   const word = 'ACTIVE ';
   const num = String(count);
   const cx = field.left + (field.width + field.twinDx) / 2;
   const y = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
-  ctx.font = `${size}px 'FS Pixel Sans'`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
+  ctx.font = `${size}px 'FS Pixel Sans'`;
   const wordW = textWidth(ctx, word, size);
-  const numW = textWidth(ctx, num, size);
+  ctx.font = `${big}px 'FS Pixel Sans'`;
+  const numW = textWidth(ctx, num, big);
   const x = cx - (wordW + numW) / 2;
   // one plate behind the whole label, like a taxiway sign, standing on two legs
   const pad = px * 1.5;
@@ -1018,11 +1021,14 @@ function drawActiveCount(
   for (const lx of [x - pad + 2 * px, x - pad + plateW - 2 * px - legW])
     ctx.fillRect(lx, legTop, legW, field.top - legTop);
   ctx.fillStyle = SKY_PR_NUMBER_SHADOW_COLOR;
-  ctx.fillRect(x - pad + 1, y - size - pad + 1, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillRect(x - pad + 1, y - big - pad + 1, plateW, big + 2 * pad);
   ctx.fillStyle = SKY_ACTIVE_PLATE_COLOR;
-  ctx.fillRect(x - pad, y - size - pad, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillRect(x - pad, y - big - pad, plateW, big + 2 * pad);
   ctx.fillStyle = SKY_ACTIVE_NUMBER_COLOR;
-  ctx.fillText(word + num, x, y);
+  ctx.font = `${size}px 'FS Pixel Sans'`;
+  ctx.fillText(word, x, y);
+  ctx.font = `${big}px 'FS Pixel Sans'`;
+  ctx.fillText(num, x + wordW, y);
 }
 
 /** The planes that are on the airfield (parked, taxiing, rolling): drawn above the field, whatever the hour. */
@@ -1037,7 +1043,7 @@ export function drawGroundPlanes(
   airfieldHit = {
     x0: field.left,
     x1: field.left + field.width + field.twinDx,
-    y0: field.top - (SKY_ACTIVE_LABEL_GAP_UNITS + SKY_ACTIVE_LABEL_SIZE_UNITS) * px,
+    y0: field.top - (SKY_ACTIVE_LABEL_GAP_UNITS + SKY_ACTIVE_NUMBER_SIZE_UNITS) * px,
     y1: field.top + field.height,
   };
   drawActiveCount(ctx, field, px, activeTaskCount(tasks));
