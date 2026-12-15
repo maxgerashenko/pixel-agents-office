@@ -64,7 +64,7 @@ test('the screen stands on the floor: 11 wide, 1 deep plus a background row, in 
 test('counts follow the six columns and ignore every other status', () => {
   assert.deepEqual(
     MISSION_SCREEN_COLUMNS.map((c) => c.label),
-    ['READY', 'CODING', 'DESIGN', 'DECISION', 'REVIEW', 'BLOCKED'],
+    ['READY', 'CODING', 'DESIGN', 'REVIEW', 'DECISION', 'BLOCKED'],
   );
   const cards = [
     card(1, 'needs_design'),
@@ -78,7 +78,7 @@ test('counts follow the six columns and ignore every other status', () => {
     card(9, 'blocked'),
     card(10, 'done'),
   ];
-  assert.deepEqual(missionCounts(cards), [1, 3, 2, 1, 0, 1]);
+  assert.deepEqual(missionCounts(cards), [1, 3, 2, 0, 1, 1]);
   assert.deepEqual(missionCounts([]), [0, 0, 0, 0, 0, 0]);
 });
 

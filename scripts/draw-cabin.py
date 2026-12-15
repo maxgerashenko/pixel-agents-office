@@ -1,5 +1,5 @@
 """Draws webview-ui/src/assets/cabin.png: the log cabin behind the bottom-left
-controls (slate roof, brick chimney with smoke, balcony, window boxes, porch
+controls, two floors (slate roof, brick chimney with smoke, balcony, window boxes, porch
 with lantern, firewood, cobblestone, pines and bushes). Native 62x92, shown
 at 2x; colours follow the office scene (maroon ground, near-black pines). Run: python3 scripts/draw-cabin.py"""
 from PIL import Image, ImageDraw
@@ -209,5 +209,13 @@ for y in range(H):
         if a and (r, g, b) not in ((255, 211, 107), (242, 195, 90), (201, 154, 60)):
             px[x, y] = (int(r * f), int(g * f * 0.97), int(b * f * 0.94), a)
 
+# Two floors only (Layout, Settings): cut the top floor and its balcony out and
+# close the gap, so the middle floor sits right under the roof.
+CUT0, CUT1 = 27, 50
+top = im.crop((0, 0, W, CUT0))
+bottom = im.crop((0, CUT1 + 1, W, H))
+im = Image.new('RGBA', (W, H - (CUT1 + 1 - CUT0)), (0, 0, 0, 0))
+im.paste(top, (0, 0))
+im.paste(bottom, (0, CUT0))
 im.save('webview-ui/src/assets/cabin.png')
 print('ok')

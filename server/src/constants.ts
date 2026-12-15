@@ -19,6 +19,15 @@ export const TEXT_IDLE_DELAY_MS = 5000;
 export const CLEAR_IDLE_THRESHOLD_MS = 2000;
 
 // ── External Session Detection ──────────────────────────────
+/** Worktree sessions are not adopted: cwd contains this (forward slashes) */
+export const WORKTREE_CWD_MARKER = '/.claude/worktrees/';
+/** ...or the project-dir hash contains this (path separators become dashes) */
+export const WORKTREE_PROJECT_DIR_MARKER = '--claude-worktrees-';
+/** Picker run folders are not adopted either (pixel.py already draws those sessions under
+ *  fixed names): cwd contains this (forward slashes) */
+export const PICKER_CWD_MARKER = '/.cache/mac-picker/';
+/** ...or the project-dir hash contains this ('/' and '.' become '-') */
+export const PICKER_PROJECT_DIR_MARKER = '--cache-mac-picker-';
 export const EXTERNAL_SCAN_INTERVAL_MS = 3000;
 /** Only adopt JSONL files modified within this window */
 export const EXTERNAL_ACTIVE_THRESHOLD_MS = 120_000; // 2 minutes
@@ -244,3 +253,59 @@ export const CLOUD_SESSIONS_MAX = 8;
 export const CLOUD_SESSIONS_POLL_ENV = 'PIXEL_AGENTS_CLOUD_POLL';
 /** Where a cloud session's page lives; the id already starts with `session_`. */
 export const CLOUD_SESSION_URL_PREFIX = 'https://claude.ai/code/';
+
+/** Auto-review switch (the blimp in the sky): the GitHub Actions repo variable it reads and sets. */
+export const AUTO_REVIEW_VARIABLE = 'AUTO_REVIEW';
+export const AUTO_REVIEW_ON_VALUE = 'on';
+export const AUTO_REVIEW_OFF_VALUE = 'off';
+export const AUTO_REVIEW_DEFAULT_REPO = 'maxgerashenko/prototypeRAG';
+/** Overrides the repo (`owner/name`) whose variable the blimp switches. */
+export const AUTO_REVIEW_REPO_ENV = 'PIXEL_AGENTS_AUTO_REVIEW_REPO';
+export const AUTO_REVIEW_POLL_INTERVAL_MS = 60_000;
+export const AUTO_REVIEW_TIMEOUT_MS = 20_000;
+export const AUTO_REVIEW_POLL_ENV = 'PIXEL_AGENTS_AUTO_REVIEW_POLL';
+
+/** GitHub limits gauge (the dish and the lamp mast): refresh cadence while a page is open. */
+export const GITHUB_LIMITS_POLL_INTERVAL_MS = 60_000;
+export const GITHUB_LIMITS_POLL_TIMEOUT_MS = 20_000;
+export const GITHUB_LIMITS_POLL_ENV = 'PIXEL_AGENTS_GITHUB_LIMITS_POLL';
+/** Overrides the included Actions minutes a month, for a plan the table below does not know. */
+export const GITHUB_LIMITS_ACTIONS_INCLUDED_ENV = 'PIXEL_AGENTS_ACTIONS_INCLUDED_MINUTES';
+/** Actions minutes a month that a GitHub plan includes (by `plan.name` from `gh api user`). */
+export const GITHUB_ACTIONS_INCLUDED_MINUTES: Readonly<Record<string, number>> = {
+  free: 2000,
+  pro: 3000,
+  team: 3000,
+  enterprise: 50_000,
+};
+/** The enhanced-billing usage endpoint's API version. */
+export const GITHUB_BILLING_API_VERSION = '2026-03-10';
+
+/** Rules popup (data center): which folder to read, how often, and how much of a file to take. */
+export const RULES_ROOT_ENV = 'PIXEL_AGENTS_RULES_ROOT';
+export const RULES_POLL_ENV = 'PIXEL_AGENTS_RULES_POLL';
+export const RULES_POLL_INTERVAL_MS = 30_000;
+/** Folders (under the home directory) tried in order when the env var names none. */
+export const RULES_ROOT_CANDIDATES: readonly string[] = [
+  'Documents/GitHub/prototypeRAG',
+  'GitHub/prototypeRAG',
+  'prototypeRAG',
+];
+/** The optional tier config inside the root; the built-in default below is used when it is absent. */
+export const RULES_CONFIG_FILE = '.pixel-agents/rules-tiers.json';
+export const RULES_MAX_FILE_BYTES = 256 * 1024;
+export const RULES_MAX_ITEMS = 500;
+export const RULES_MAX_ENTRIES_PER_TIER = 12;
+/** Built-in tier map (Max, 2026-12-13): long = standing rules, mid = plans and todo, short = live notes. */
+export const RULES_DEFAULT_TIERS: Readonly<Record<'short' | 'mid' | 'long', readonly string[]>> = {
+  short: ['.tmp/', 'tmp/agent-tasks/'],
+  mid: ['plan/DECISIONS.md', 'plan/*.md', 'memory/todo.md', 'memory/done.md'],
+  long: [
+    'CLAUDE.md',
+    'AGENTS.md',
+    '.claude/agents/',
+    '.claude/flows/',
+    '.claude/skills/',
+    'docs/office-control-rules.md',
+  ],
+};

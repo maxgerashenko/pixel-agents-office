@@ -29,6 +29,9 @@ export type ServerMessage =
   | UsageUpdate
   | TasksUpdate
   | CloudSessionsUpdate
+  | GithubLimitsUpdate
+  | RulesUpdate
+  | AutoReviewUpdate
   | IssueBoardUpdate
   | HoneypotUpdate
   | LayoutLoaded
@@ -78,6 +81,7 @@ export type ClientMessage =
   | SetShowAreas
   | SetShowHoneypotStatus
   | SetBypassPermissions
+  | SetAutoReview
   | SetShowHostDirectories
   | SaveDirectory
   | RemoveDirectory
@@ -261,6 +265,48 @@ export interface CloudSessionInfo {
 
 export type AnonymousSchema_90 = 'working' | 'permission' | 'idle';
 
+export interface GithubLimitsUpdate {
+  type: 'githubLimitsUpdate';
+  tracking: boolean;
+  actions?: GithubLimit;
+  api?: GithubLimit;
+}
+
+export interface GithubLimit {
+  used: number;
+  limit: number;
+  resetsAt?: number;
+}
+
+export interface RulesUpdate {
+  type: 'rulesUpdate';
+  found: boolean;
+  tiers: RulesTier[];
+}
+
+export interface RulesTier {
+  id: AnonymousSchema_101;
+  entries: RulesEntry[];
+}
+
+export type AnonymousSchema_101 = 'short' | 'mid' | 'long';
+
+export interface RulesEntry {
+  name: string;
+  size: string;
+  note: string;
+  items: string[];
+}
+
+export interface AutoReviewUpdate {
+  type: 'autoReviewUpdate';
+  state: AnonymousSchema_109;
+  pending: boolean;
+  error?: string;
+}
+
+export type AnonymousSchema_109 = 'on' | 'off' | 'unknown';
+
 export interface IssueBoardUpdate {
   type: 'issueBoardUpdate';
   issues: IssueBoardCard[];
@@ -273,7 +319,7 @@ export interface IssueBoardCard {
   status: IssueBoardStatus;
   url: string;
   progress?: IssueBoardProgress;
-  details: AnonymousSchema_99;
+  details: AnonymousSchema_118;
 }
 
 export type IssueBoardStatus =
@@ -288,7 +334,7 @@ export type IssueBoardStatus =
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
 
-export interface AnonymousSchema_99 {
+export interface AnonymousSchema_118 {
   labels: string[];
   beforeAfter: string;
   doneWhen: string;
@@ -297,15 +343,15 @@ export interface AnonymousSchema_99 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_110[];
+  decisions: AnonymousSchema_129[];
 }
 
-export interface AnonymousSchema_110 {
+export interface AnonymousSchema_129 {
   question: string;
-  options: AnonymousSchema_113[];
+  options: AnonymousSchema_132[];
 }
 
-export interface AnonymousSchema_113 {
+export interface AnonymousSchema_132 {
   label: string;
   recommended: boolean;
   ticked: boolean;
@@ -324,12 +370,12 @@ export interface HoneypotHit {
   method: string;
   path: string;
   source: string;
-  origin: AnonymousSchema_126;
+  origin: AnonymousSchema_145;
   alarm: boolean;
   ageMs: number;
 }
 
-export type AnonymousSchema_126 = 'decoy' | 'app';
+export type AnonymousSchema_145 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';
@@ -625,6 +671,11 @@ export interface SetShowHoneypotStatus {
 
 export interface SetBypassPermissions {
   type: 'setBypassPermissions';
+  enabled: boolean;
+}
+
+export interface SetAutoReview {
+  type: 'setAutoReview';
   enabled: boolean;
 }
 

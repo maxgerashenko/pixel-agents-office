@@ -6,6 +6,7 @@ import Fastify from 'fastify';
 
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
+import type { AutoReviewTracker } from './autoReviewTracker.js';
 import { boardSyncLiveness, readBoardSyncHeartbeat } from './boardLabelSync.js';
 import type {
   AssetCache,
@@ -24,8 +25,10 @@ import {
   WS_CLOSE_FORBIDDEN_ORIGIN,
   WS_CLOSE_UNAUTHORIZED,
 } from './constants.js';
+import type { GithubLimitsTracker } from './githubLimitsTracker.js';
 import type { HoneypotTracker } from './honeypotTracker.js';
 import type { IssueBoardTracker } from './issueBoardTracker.js';
+import type { RulesTracker } from './rulesTracker.js';
 import type { TaskTracker } from './taskTracker.js';
 import type { PtySessionManager } from './terminal/ptySessionManager.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
@@ -65,6 +68,11 @@ export interface HttpServerOptions {
   cloudSessions?: CloudSessionTracker;
   /** Issue board for the whiteboard's big view; absent = an empty board. */
   issueBoard?: IssueBoardTracker;
+  /** The dish and lamp mast's GitHub limits; absent = the gauge is not drawn. */
+  githubLimits?: GithubLimitsTracker;
+  rules?: RulesTracker;
+  /** The auto-review blimp's switch; absent = the blimp is not drawn. */
+  autoReview?: AutoReviewTracker;
   /** Decoy server tally for the red label and the burning house; absent = no honeypot. */
   honeypot?: HoneypotTracker;
   /** Callback when a hook event is received */
@@ -294,6 +302,9 @@ function registerWebSocketRoute(
     const releaseTasksViewer = options.tasks?.addViewer();
     const releaseCloudViewer = options.cloudSessions?.addViewer();
     const releaseIssueBoardViewer = options.issueBoard?.addViewer();
+    const releaseGithubLimitsViewer = options.githubLimits?.addViewer();
+    const releaseRulesViewer = options.rules?.addViewer();
+    const releaseAutoReviewViewer = options.autoReview?.addViewer();
 
     // Pipe store events to WebSocket client
     const onAgentAdded = (id: number, agent: AgentState) => {
@@ -343,6 +354,9 @@ function registerWebSocketRoute(
           tasks: options.tasks,
           cloudSessions: options.cloudSessions,
           issueBoard: options.issueBoard,
+          githubLimits: options.githubLimits,
+          rules: options.rules,
+          autoReview: options.autoReview,
           honeypot: options.honeypot,
         });
       } catch {
@@ -357,6 +371,9 @@ function registerWebSocketRoute(
       releaseUsageViewer?.();
       releaseTasksViewer?.();
       releaseCloudViewer?.();
+      releaseGithubLimitsViewer?.();
+      releaseRulesViewer?.();
+      releaseAutoReviewViewer?.();
       releaseIssueBoardViewer?.();
     });
   });

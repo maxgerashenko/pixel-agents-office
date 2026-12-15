@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { renameAreaInMappings } from '../../core/src/areaRenames.js';
 import { toMajorMinor } from './changelogData.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
+import { AttackLogModal } from './components/AttackLogModal.js';
+import { AutoReviewBlimp } from './components/AutoReviewBlimp.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
@@ -14,15 +16,22 @@ import { IntroBubble } from './components/IntroBubble.js';
 import { MergeCelebration } from './components/MergeCelebration.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
 import { MusicButton } from './components/MusicButton.js';
-import { agentsNeedingPermission, needsYouEntries } from './components/needsYou.js';
+import {
+  agentsNeedingPermission,
+  needsYouEntries as needsYouLogEntries,
+  permissionRequests,
+} from './components/needsYou.js';
 import { NeedsYouEdge } from './components/NeedsYouEdge.js';
 import { NeedsYouLog } from './components/NeedsYouLog.js';
+import { NeedsYouModal } from './components/NeedsYouModal.js';
+import { RulesModal } from './components/RulesModal.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { SkyFastForwardButton } from './components/SkyFastForwardButton.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
 import { Tooltip } from './components/Tooltip.js';
 import { Button } from './components/ui/Button.js';
 import { Modal } from './components/ui/Modal.js';
+import { UsageDashboardModal } from './components/UsageDashboardModal.js';
 import { UsageMeter } from './components/UsageMeter.js';
 import { VersionIndicator } from './components/VersionIndicator.js';
 import { ViewZoomMenu } from './components/ViewZoomMenu.js';
@@ -169,6 +178,11 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHooksInfoOpen, setIsHooksInfoOpen] = useState(false);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isLimitsOpen, setIsLimitsOpen] = useState(false);
+  const [isAttackLogOpen, setIsAttackLogOpen] = useState(false);
+  // Needs-you popup: null = closed, 'all' = every waiting agent, number = that agent.
+  const [needsYouView, setNeedsYouView] = useState<'all' | number | null>(null);
+  const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [whiteboardView, setWhiteboardView] = useState<'board' | 'blocked'>('board');
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
@@ -598,6 +612,15 @@ function App() {
   // every distinct Directory an agent has run in this session (deduped by name; name
   // is the areaMappings key / seat-bias identity, path is only the React list key).
   const needsYouIds = useMemo(() => agentsNeedingPermission(agentTools), [agentTools]);
+  const needsYouEntries = useMemo(
+    () =>
+      Object.entries(permissionRequests(agentTools)).map(([id, requests]) => ({
+        agentId: Number(id),
+        name: terminalDrawer.getName(Number(id)),
+        requests,
+      })),
+    [agentTools, terminalDrawer],
+  );
 
   const areaDirectories = useMemo(() => {
     const byName = new Map<string, { name: string; path: string }>();
@@ -720,10 +743,13 @@ function App() {
         showAreas={effectiveShowAreas}
         activeAreaLabel={activeAreaLabel}
         tapSelectsFirst={isMobile}
+        onLimitsTap={() => setIsLimitsOpen(true)}
         onWhiteboardTap={(view) => {
           setWhiteboardView(view ?? 'board');
           setIsWhiteboardOpen(true);
         }}
+        onVillageTap={() => setIsAttackLogOpen(true)}
+        onDataCenterTap={() => setIsRulesOpen(true)}
       />
 
       {!isDebugMode ? (
@@ -915,6 +941,11 @@ function App() {
           )}
         </div>
       )}
+      {/* The auto-review switch, a blimp at the top left of the sky: the mirror of
+          the sky button on the right. Desktop and tablet only. */}
+      {!isDebugMode && !isMobile && (
+        <AutoReviewBlimp readOnly={officeReadOnly} className="absolute left-24 top-24 z-44" />
+      )}
       {!isDebugMode && <MergeCelebration />}
 
       {/* Mobile: Settings floats top-left (the layout editor stays desktop-
@@ -982,7 +1013,7 @@ function App() {
       <NeedsYouEdge agentIds={needsYouIds} />
       {!isMobile && (
         <NeedsYouLog
-          entries={needsYouEntries(agentTools, terminalDrawer.getName)}
+          entries={needsYouLogEntries(agentTools, terminalDrawer.getName)}
           onSelect={handleCardSelect}
         />
       )}
@@ -1042,6 +1073,7 @@ function App() {
               statusFor={terminalDrawer.statusFor}
               onSelect={terminalDrawer.select}
               onClose={handleCloseAgent}
+              onNeedsYou={(id) => setNeedsYouView(id ?? 'all')}
             />
           ) : (
             !isDebugMode && (
@@ -1053,6 +1085,7 @@ function App() {
                 statusFor={terminalDrawer.statusFor}
                 onSelect={handleCardSelect}
                 onClose={handleCloseAgent}
+                onNeedsYou={(id) => setNeedsYouView(id ?? 'all')}
               />
             )
           )}
@@ -1077,6 +1110,20 @@ function App() {
           </div>
         </div>
       )}
+
+      <UsageDashboardModal isOpen={isLimitsOpen} onClose={() => setIsLimitsOpen(false)} />
+      <RulesModal isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
+      <NeedsYouModal
+        isOpen={needsYouView !== null}
+        onClose={() => setNeedsYouView(null)}
+        entries={needsYouEntries}
+        onlyAgentId={typeof needsYouView === 'number' ? needsYouView : null}
+        onOpenAgent={(id) => {
+          setNeedsYouView(null);
+          (terminalAvailable ? terminalDrawer.select : handleCardSelect)(id);
+        }}
+      />
+      <AttackLogModal isOpen={isAttackLogOpen} onClose={() => setIsAttackLogOpen(false)} />
 
       {/* Whiteboard task list. Top level for the same reason as the modal below. */}
       <WhiteboardModal

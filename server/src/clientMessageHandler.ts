@@ -6,6 +6,7 @@ import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
 import { saveLayoutWithAreaRenames } from './areaRenamePersistence.js';
 import type { LoadedAssets, LoadedCharacterSprites, LoadedPetSprites } from './assetLoader.js';
+import type { AutoReviewTracker } from './autoReviewTracker.js';
 import type { CloudSessionTracker } from './cloudSessionTracker.js';
 import {
   getHooksConsent,
@@ -21,6 +22,7 @@ import {
   listDirectories,
 } from './directories.js';
 import { collectDirectorySuggestions } from './directorySuggestions.js';
+import type { GithubLimitsTracker } from './githubLimitsTracker.js';
 import type { HoneypotTracker } from './honeypotTracker.js';
 import { hostDirectory } from './hostDirectory.js';
 import type { IssueBoardTracker } from './issueBoardTracker.js';
@@ -29,6 +31,7 @@ import type { ConsentEffects } from './providers/hook/consentExecutor.js';
 import { applyConsentChoice } from './providers/hook/consentExecutor.js';
 import { hooksConsentRequest } from './providers/hook/consentGate.js';
 import { claudeProvider, hookProviderById, hookProviders } from './providers/index.js';
+import type { RulesTracker } from './rulesTracker.js';
 import type { TaskTracker } from './taskTracker.js';
 import type { PtySessionManager } from './terminal/ptySessionManager.js';
 import { launchStandaloneAgent } from './terminal/standaloneAgentLauncher.js';
@@ -68,6 +71,10 @@ export interface ClientMessageContext {
   cloudSessions?: CloudSessionTracker;
   /** Current issue board, replayed on webviewReady (display data). */
   issueBoard?: IssueBoardTracker;
+  githubLimits?: GithubLimitsTracker;
+  rules?: RulesTracker;
+  /** The auto-review blimp: replayed on webviewReady, set by `setAutoReview`. */
+  autoReview?: AutoReviewTracker;
   /** Honeypot tally, replayed on webviewReady (display data). */
   honeypot?: HoneypotTracker;
   store: AgentStateStore;
@@ -362,6 +369,13 @@ export function handleClientMessage(
       break;
     }
 
+    case 'setAutoReview': {
+      if (typeof msg.enabled !== 'boolean') break;
+      // The tracker broadcasts the position GitHub holds afterwards, never the ask.
+      void ctx.autoReview?.set(msg.enabled);
+      break;
+    }
+
     case 'setBypassPermissions': {
       if (typeof msg.enabled !== 'boolean' || !adapter) break;
       adapter.setSetting(KEY_BYPASS_PERMISSIONS, msg.enabled);
@@ -504,6 +518,9 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   if (ctx.tasks) send(ctx.tasks.currentMessage());
   if (ctx.cloudSessions) send(ctx.cloudSessions.currentMessage());
   if (ctx.issueBoard) send(ctx.issueBoard.currentMessage());
+  if (ctx.githubLimits) send(ctx.githubLimits.currentMessage());
+  if (ctx.rules) send(ctx.rules.currentMessage());
+  if (ctx.autoReview) send(ctx.autoReview.currentMessage());
   if (ctx.honeypot) send(ctx.honeypot.currentMessage());
 
   // 1. Provider capabilities (must arrive before any agent messages)

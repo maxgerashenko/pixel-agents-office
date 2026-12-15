@@ -6,6 +6,7 @@ import {
   formatWait,
   needsYouEntries,
   needsYouSkyIsNight,
+  permissionRequests,
 } from '../src/components/needsYou.js';
 
 describe('agentsNeedingPermission', () => {
@@ -63,5 +64,21 @@ describe('formatWait', () => {
     expect(formatWait(42_000)).toBe('42s');
     expect(formatWait(185_000)).toBe('3m 05s');
     expect(formatWait(-5)).toBe('0s');
+  });
+});
+
+describe('permissionRequests', () => {
+  it('lists the blocked tool of each waiting agent', () => {
+    expect(
+      permissionRequests({
+        1: [{ done: false, permissionWait: true, status: 'Running: git push' }],
+        2: [{ done: false, status: 'Reading a.ts' }],
+        3: [
+          { done: true, permissionWait: true, status: 'old' },
+          { done: false, permissionWait: true, status: 'Editing b.ts' },
+          { done: false, permissionWait: true },
+        ],
+      }),
+    ).toEqual({ 1: ['Running: git push'], 3: ['Editing b.ts', 'a tool'] });
   });
 });

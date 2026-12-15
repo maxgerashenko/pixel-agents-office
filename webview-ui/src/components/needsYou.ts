@@ -2,6 +2,7 @@ import { skyAt } from '../office/engine/skyCycle.js';
 
 /** The tool rows an agent has open, reduced to what the alert needs. */
 interface ToolRow {
+  status?: string;
   done: boolean;
   permissionWait?: boolean;
 }
@@ -55,4 +56,18 @@ export function formatWait(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   if (total < 60) return `${total}s`;
   return `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, '0')}s`;
+}
+
+/** What each waiting agent is asking for: the status line of every tool still
+ *  blocked on a permission answer ("Running: git push", "Editing foo.ts").
+ *  Keyed by agent id; agents with nothing pending are absent. */
+export function permissionRequests(
+  agentTools: Readonly<Record<number, readonly ToolRow[] | undefined>>,
+): Record<number, string[]> {
+  const out: Record<number, string[]> = {};
+  for (const [key, tools] of Object.entries(agentTools)) {
+    const asks = (tools ?? []).filter((t) => t.permissionWait && !t.done);
+    if (asks.length > 0) out[Number(key)] = asks.map((t) => t.status || 'a tool');
+  }
+  return out;
 }

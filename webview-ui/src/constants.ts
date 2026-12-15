@@ -1012,6 +1012,135 @@ export const SKY_BUTTON_CHECK_MS = 250;
 /** Right inset that centres the 36px zoom sign under the sky button (68px ISS width + 8px padding). */
 export const SKY_BUTTON_ZOOM_INSET = (17 * SKY_BUTTON_SCALE + 8 - 36) / 2;
 
+/**
+ * The auto-review switch: a blimp at the top left of the sky, nose to the right, lettered
+ * AUTO REVIEW. `H`/`S`/`s`/`d` hull top to belly, `B` the band, `T` the lettering, `Y` trim,
+ * `F`/`f` tail fins, `P` propeller hub, `E` engine pod, `N` its lamp, `G`/`g`/`w` the gondola
+ * and its windows, `k` struts and wheels.
+ */
+export const AUTO_REVIEW_BLIMP = [
+  '..FFFFF...............HHHHHHHHHHHHHHHHHHHHHH..................',
+  '..FFFFFF........HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH............',
+  'FFFFFFF.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS........',
+  'FFFFFFF..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.....',
+  'FFFFFFFYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY...',
+  'FFFFFFBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+  '...ffBBBBBBBBTBBTBTBTTTBTTTBBBBTTBBTTTBTBTBTBTTTBTBBBTBBBBBBY.',
+  '...fBBBBBBBBTBTBTBTBBTBBTBTBBBBTBTBTBBBTBTBTBTBBBTBBBTBBBBBBYY',
+  'PFFFFFFFFBBBTTTBTBTBBTBBTBTBBBBTTBBTTBBTBTBTBTTBBTBTBTBBBBBBYY',
+  '..ffffffBBBBTBTBTBTBBTBBTBTBBBBTBTBTBBBTBTBTBTBBBTBTBTBBBBBBYY',
+  '...ffBBBBBBBTBTBTTTBBTBBTTTBBBBTBTBTTTBBTBBTBTTTBBTBTBBBBBBBY.',
+  'FFFFFFFBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+  'FFFFFFFYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY...',
+  'FFFFFFF..sssssssssssssssssssEEsssssssssssssssssssssssssss.....',
+  'FFFFFFF.....ssssssssssssssssNsssssssssssssssssssssssss........',
+  '..FFFFFF........dddddddddddddddddddddddddddddddddd............',
+  '..FFFFF...............dddddddddddddddddddddd..................',
+  '........................................k......k..............',
+  '......................................GGGGGGGGGGGG............',
+  '......................................GwGwGwGwGwGG............',
+  '.......................................gggggggggg.............',
+  '.........................................k....k...............',
+] as const;
+/** On by day: blue and gold, flying. */
+export const AUTO_REVIEW_PALETTE_DAY_ON: Readonly<Record<string, string>> = {
+  H: '#f2f4f8',
+  S: '#d5dae3',
+  s: '#aab1bf',
+  d: '#858da0',
+  B: '#27408f',
+  Y: '#f6c244',
+  T: '#ffd84a',
+  F: '#f6c244',
+  f: '#c9962a',
+  P: '#c9ced8',
+  G: '#27408f',
+  g: '#f6c244',
+  w: '#bfe0ff',
+  k: '#3a2a24',
+  E: '#c9ced8',
+  N: '#58d06a',
+};
+/** Off by day: drained to grey, lettering dark. */
+export const AUTO_REVIEW_PALETTE_DAY_OFF: Readonly<Record<string, string>> = {
+  H: '#c4c7cc',
+  S: '#adb1b8',
+  s: '#8f949c',
+  d: '#777c85',
+  B: '#666d7c',
+  Y: '#8e8a7c',
+  T: '#4d525e',
+  F: '#8e8a7c',
+  f: '#77746a',
+  P: '#8f949c',
+  G: '#666d7c',
+  g: '#8e8a7c',
+  w: '#4d525e',
+  k: '#3a2a24',
+  E: '#8f949c',
+  N: '#5a5f69',
+};
+/** On by night: lettering and windows lit. */
+export const AUTO_REVIEW_PALETTE_NIGHT_ON: Readonly<Record<string, string>> = {
+  H: '#aab4cc',
+  S: '#8a95b0',
+  s: '#667092',
+  d: '#4d5677',
+  B: '#1c2f74',
+  Y: '#d9a534',
+  T: '#fff3a0',
+  F: '#d9a534',
+  f: '#a87c22',
+  P: '#8a95b0',
+  G: '#1c2f74',
+  g: '#d9a534',
+  w: '#ffe27a',
+  k: '#1c1c24',
+  E: '#8a95b0',
+  N: '#6cff84',
+};
+/** Off by night: a dark shape. */
+export const AUTO_REVIEW_PALETTE_NIGHT_OFF: Readonly<Record<string, string>> = {
+  H: '#5a6078',
+  S: '#4c5269',
+  s: '#3e445a',
+  d: '#33384c',
+  B: '#2c3247',
+  Y: '#4a4a52',
+  T: '#1e2233',
+  F: '#4a4a52',
+  f: '#3c3c44',
+  P: '#3e445a',
+  G: '#2c3247',
+  g: '#4a4a52',
+  w: '#1e2233',
+  k: '#14141c',
+  E: '#3e445a',
+  N: '#2a2e3c',
+};
+/**
+ * CSS pixels per sprite pixel of the blimp (1.5 is three device pixels on a 2x screen, so it
+ * stays crisp on the iPad), and how often it checks day or night.
+ */
+export const AUTO_REVIEW_BLIMP_SCALE = 1.5;
+export const AUTO_REVIEW_CHECK_MS = 250;
+/**
+ * The beacon standing on top of the hull (drawn above the sprite's box), lit only while the switch is on: [x, y, width, height] in
+ * sprite pixels, its colour, and its blink (lit for the first beats of each cycle of
+ * AUTO_REVIEW_CHECK_MS beats).
+ */
+export const AUTO_REVIEW_BEACON = [32, -2, 2, 2] as const;
+export const AUTO_REVIEW_BEACON_COLOR = '#ff3b30';
+export const AUTO_REVIEW_BEACON_CYCLE_BEATS = 6;
+export const AUTO_REVIEW_BEACON_LIT_BEATS = 2;
+/** How long the reason for a refused tap stays under the blimp. */
+export const AUTO_REVIEW_ERROR_SHOW_MS = 8000;
+/** The propeller blades behind the tail, two frames of [x, y, width, height] in sprite pixels. */
+export const AUTO_REVIEW_PROPELLER = [
+  [0, 6, 1, 5],
+  [0, 7, 1, 3],
+] as const;
+
 // ── Hourly music (YouTube IFrame player synced to the :00 clock) ──
 /** localStorage keys (per device): the track link and whether music is on. */
 export const MUSIC_URL_STORAGE_KEY = 'pixel-agents.musicUrl';
@@ -1402,6 +1531,12 @@ export const WHITEBOARD_PLATE_COLOR = '#efebe8';
 /** How often the open list re-reads the board, ms. */
 export const WHITEBOARD_REFRESH_MS = 1000;
 export const WHITEBOARD_MODAL_Z_INDEX = 52;
+export const ATTACK_LOG_MODAL_Z_INDEX = 52;
+/** z-index of the "Needs you" popup (what each waiting agent is asking). */
+export const NEEDS_YOU_MODAL_Z_INDEX = 53;
+export const RULES_MODAL_Z_INDEX = 52;
+/** The attack log re-reads its ages this often while open. */
+export const ATTACK_LOG_REFRESH_MS = 1000;
 /** The board's Blocked graph: an issue's box, the gaps between columns and rows, an arrow's head (CSS px). */
 export const BLOCKED_GRAPH_NODE_W = 150;
 export const BLOCKED_GRAPH_NODE_H = 64;
@@ -1558,3 +1693,59 @@ export const HONEYPOT_COUNTER_DIGIT_W = 3;
 export const HONEYPOT_COUNTER_DIGIT_H = 5;
 export const HONEYPOT_COUNTER_DIGITS = 3;
 export const HONEYPOT_COUNTER_MAX = 999;
+
+// ── GitHub limits gauge: a radio dish (Actions minutes) and a lamp mast (API requests) in the forest ──
+/** One gauge pixel is this many sprite pixels, like the office furniture. */
+export const SKY_LIMITS_PIXEL_SCALE = 2;
+/** The gauge's design coordinates are drawn at this share, to sit in proportion with the cabin. */
+export const SKY_LIMITS_SIZE_SHARE = 0.8 / 1.5;
+/** The dish and the mast stand this many gauge pixels apart at every zoom (a fixed distance, so
+ *  it grows and shrinks with the zoom like the sprites), centred in the forest left of the office. */
+export const SKY_LIMITS_GAP_UNITS = 15;
+/** The data center's size in design units, and the gap below the dish and mast base. */
+export const SKY_LIMITS_DATA_CENTER_WIDTH_UNITS = 70;
+export const SKY_LIMITS_DATA_CENTER_GAP_UNITS = 12;
+/** Day then night colour of each data center part. */
+export const SKY_LIMITS_DATA_CENTER: Record<string, readonly [string, string]> = {
+  lawn: ['#4d6b34', '#1d2a22'],
+  fence: ['#6b7480', '#3a4258'],
+  yard: ['#6a6e76', '#2e3244'],
+  wallShade: ['#3e424b', '#1b1e2c'],
+  roof: ['#a7abb3', '#4a5068'],
+  panel: ['#3d5f9a', '#222f56'],
+  fanFrame: ['#8a8e96', '#3e4358'],
+  fanBlade: ['#d6dae0', '#7a86a4'],
+  fan: ['#2f343c', '#161922'],
+  roofEdge: ['#d2d5db', '#6a7290'],
+  wall: ['#9a9ea6', '#454b64'],
+  wallEdge: ['#4a4e58', '#20243a'],
+  windowFrame: ['#3a3f4a', '#1a1e30'],
+  windowLit: ['#7ec4ff', '#9bd8ff'],
+  windowOff: ['#3f6f9a', '#27405e'],
+  door: ['#4a4e58', '#20243a'],
+  doorLit: ['#ffd36b', '#ffe29a'],
+  entrance: ['#8a8e96', '#3a3f54'],
+  lightOn: ['#ff3030', '#ff5050'],
+  lightOff: ['#7a1c1c', '#4a1a22'],
+};
+export const SKY_LIMITS_LAMPS = 10;
+export const SKY_LIMITS_DISH_LIGHTS = 10;
+export const SKY_LIMITS_BLINK_RATE = 1.6;
+/** Used share below which a lamp is green, then amber below the second, then red. */
+export const SKY_LIMITS_GREEN_BELOW = 0.6;
+export const SKY_LIMITS_AMBER_BELOW = 0.85;
+export const SKY_LIMITS_LAMP_COLORS = { green: '#5fe07a', amber: '#ffc83d', red: '#ff4b4b' };
+export const SKY_LIMITS_DISH_LIGHT_COLOR = '#ffd84a';
+export const SKY_LIMITS_DISH_LIGHT_GLOW_COLOR = '#fff1c2';
+export const SKY_LIMITS_BEACON_COLORS = { on: '#ff3030', dim: '#7a1c1c', off: '#4a2a2e' };
+/** Day then night colour of each steel part. */
+export const SKY_LIMITS_DISH_BODY: readonly [string, string] = ['#e6e9ec', '#aab6cc'];
+export const SKY_LIMITS_DISH_SHADE: readonly [string, string] = ['#9aa3ad', '#6c7a94'];
+export const SKY_LIMITS_STEEL: readonly [string, string] = ['#7d8791', '#56627a'];
+export const SKY_LIMITS_DARK: readonly [string, string] = ['#4a525c', '#343c52'];
+export const SKY_LIMITS_UNLIT: readonly [string, string] = ['#7d8791', '#4a5368'];
+export const SKY_LIMITS_MAST_STEEL: readonly [string, string] = ['#8a94a0', '#5f6b82'];
+export const SKY_LIMITS_MAST_BRACE: readonly [string, string] = ['#6b7480', '#465068'];
+export const SKY_LIMITS_LAMP_OFF: readonly [string, string] = ['#59627a', '#2f3750'];
+export const SKY_LIMITS_PAD_TOP: readonly [string, string] = ['#5b5f68', '#2c3040'];
+export const SKY_LIMITS_PAD_SIDE: readonly [string, string] = ['#3e424b', '#1d2030'];
