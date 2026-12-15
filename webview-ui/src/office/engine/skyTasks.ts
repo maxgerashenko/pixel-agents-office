@@ -12,11 +12,14 @@
  * is placed in the widest gap, and flyers that still end up too close drift apart slowly. The trail is a white line (solid by day, dashed by night).
  */
 import {
+  HONEYPOT_COUNTER_DIGIT_H,
+  HONEYPOT_COUNTER_DIGIT_W,
+  HONEYPOT_COUNTER_DIGITS,
   SKY_ACTIVE_LABEL_GAP_UNITS,
-  SKY_ACTIVE_LABEL_SIZE_UNITS,
   SKY_ACTIVE_LEG_COLOR,
   SKY_ACTIVE_NUMBER_COLOR,
   SKY_ACTIVE_PLATE_COLOR,
+  SKY_ACTIVE_PLATE_PAD_UNITS,
   SKY_ACTIVE_STAGES,
   SKY_AIRFIELD_CLEARANCE,
   SKY_AIRFIELD_CLIMB_DX,
@@ -33,7 +36,6 @@ import {
   SKY_AIRFIELD_TAKEOFF_TAXI_SEC,
   SKY_PR_NUMBER_EDGE_GAP_UNITS,
   SKY_PR_NUMBER_FREE_SIDE_UNITS,
-  SKY_PR_NUMBER_MIN_FONT_PX,
   SKY_PR_NUMBER_ROOM_UNITS,
   SKY_PR_NUMBER_SHADOW_COLOR,
   SKY_ROCKET_DESCENT_SEC,
@@ -67,6 +69,7 @@ import {
   SKY_TASK_TRAIL_COLOR,
   SKY_TASK_WING_COLOR,
 } from '../../constants.js';
+import { honeypotCounterRects } from './honeypot.js';
 import { announceSkyMerge } from './mergeCelebrationEvents.js';
 import {
   type Airfield,
@@ -986,43 +989,36 @@ export function activeTaskCount(list: SkyTask[]): number {
     .length;
 }
 
-/** Text width in the current font (a rough guess where the context cannot measure). */
-function textWidth(ctx: CanvasRenderingContext2D, text: string, size: number): number {
-  return ctx.measureText?.(text)?.width ?? text.length * size * 0.6;
-}
-
-/** "ACTIVE n" centred just above the field. */
-function drawActiveCount(
+/**
+ * The active count on a yellow taxiway-style sign on two legs, centred just above the field: three
+ * seven-segment digits close together, the same digits and size as the counter on the village's
+ * rightmost house (zero-padded, capped at 999). The panel is only as tall as the digits.
+ */
+export function drawActiveCount(
   ctx: CanvasRenderingContext2D,
   field: Airfield,
   px: number,
   count: number,
 ): void {
-  const size = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_LABEL_SIZE_UNITS * px);
-  const word = 'ACTIVE ';
-  const num = String(count);
+  const pad = SKY_ACTIVE_PLATE_PAD_UNITS;
+  const digitsW = HONEYPOT_COUNTER_DIGITS * (HONEYPOT_COUNTER_DIGIT_W + 1) - 1;
+  const plateW = (digitsW + 2 * pad) * px;
+  const plateH = (HONEYPOT_COUNTER_DIGIT_H + 2 * pad) * px;
   const cx = field.left + (field.width + field.twinDx) / 2;
-  const y = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
-  ctx.font = `${size}px 'FS Pixel Sans'`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'bottom';
-  const wordW = textWidth(ctx, word, size);
-  const numW = textWidth(ctx, num, size);
-  const x = cx - (wordW + numW) / 2;
-  // one plate behind the whole label, like a taxiway sign, standing on two legs
-  const pad = px * 1.5;
-  const plateW = wordW + numW + 2 * pad;
-  const legW = Math.max(px, Math.round(px * 1.5));
-  const legTop = y + pad;
+  const x = Math.round((cx - plateW / 2) / px) * px;
+  const bottom = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
+  const top = bottom - plateH;
   ctx.fillStyle = SKY_ACTIVE_LEG_COLOR;
-  for (const lx of [x - pad + 2 * px, x - pad + plateW - 2 * px - legW])
-    ctx.fillRect(lx, legTop, legW, field.top - legTop);
+  for (const lx of [x + 2 * px, x + plateW - 3 * px])
+    ctx.fillRect(lx, bottom, px, field.top - bottom);
   ctx.fillStyle = SKY_PR_NUMBER_SHADOW_COLOR;
-  ctx.fillRect(x - pad + 1, y - size - pad + 1, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillRect(x + 1, top + 1, plateW, plateH);
   ctx.fillStyle = SKY_ACTIVE_PLATE_COLOR;
-  ctx.fillRect(x - pad, y - size - pad, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillRect(x, top, plateW, plateH);
   ctx.fillStyle = SKY_ACTIVE_NUMBER_COLOR;
-  ctx.fillText(word + num, x, y);
+  for (const [dx, dy, dw, dh] of honeypotCounterRects(count)) {
+    ctx.fillRect(x + (pad + dx) * px, top + (pad + dy) * px, dw * px, dh * px);
+  }
 }
 
 /** The planes that are on the airfield (parked, taxiing, rolling): drawn above the field, whatever the hour. */
@@ -1037,7 +1033,9 @@ export function drawGroundPlanes(
   airfieldHit = {
     x0: field.left,
     x1: field.left + field.width + field.twinDx,
-    y0: field.top - (SKY_ACTIVE_LABEL_GAP_UNITS + SKY_ACTIVE_LABEL_SIZE_UNITS) * px,
+    y0:
+      field.top -
+      (SKY_ACTIVE_LABEL_GAP_UNITS + HONEYPOT_COUNTER_DIGIT_H + 2 * SKY_ACTIVE_PLATE_PAD_UNITS) * px,
     y1: field.top + field.height,
   };
   drawActiveCount(ctx, field, px, activeTaskCount(tasks));
