@@ -14,6 +14,7 @@
 import {
   SKY_ACTIVE_LABEL_GAP_UNITS,
   SKY_ACTIVE_LABEL_SIZE_UNITS,
+  SKY_ACTIVE_LEG_COLOR,
   SKY_ACTIVE_NUMBER_COLOR,
   SKY_ACTIVE_PLATE_COLOR,
   SKY_ACTIVE_STAGES,
@@ -1008,8 +1009,14 @@ function drawActiveCount(
   const wordW = textWidth(ctx, word, size);
   const numW = textWidth(ctx, num, size);
   const x = cx - (wordW + numW) / 2;
-  // one plate behind the whole label, like a taxiway sign
+  // one plate behind the whole label, like a taxiway sign, standing on two legs
   const pad = px * 1.5;
+  const plateW = wordW + numW + 2 * pad;
+  const legW = Math.max(px, Math.round(px * 1.5));
+  const legTop = y + pad;
+  ctx.fillStyle = SKY_ACTIVE_LEG_COLOR;
+  for (const lx of [x - pad + 2 * px, x - pad + plateW - 2 * px - legW])
+    ctx.fillRect(lx, legTop, legW, field.top - legTop);
   ctx.fillStyle = SKY_PR_NUMBER_SHADOW_COLOR;
   ctx.fillRect(x - pad + 1, y - size - pad + 1, wordW + numW + 2 * pad, size + 2 * pad);
   ctx.fillStyle = SKY_ACTIVE_PLATE_COLOR;
