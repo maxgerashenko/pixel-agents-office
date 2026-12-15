@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   autoReviewFromUpdate,
+  beaconLit,
   blimpPalette,
   nextAutoReview,
   spriteRuns,
@@ -83,5 +84,16 @@ describe('nextAutoReview', () => {
     expect(nextAutoReview({ ...view, state: 'off' })).toBe(true);
     expect(nextAutoReview({ ...view, state: 'unknown' })).toBe(true);
     expect(nextAutoReview({ ...view, state: 'off', pending: true })).toBeNull();
+  });
+});
+
+describe('beaconLit', () => {
+  it('blinks only while on', () => {
+    expect(beaconLit('on', 0)).toBe(true);
+    expect(beaconLit('on', 1)).toBe(true);
+    expect(beaconLit('on', 2)).toBe(false);
+    expect(beaconLit('on', 6)).toBe(true);
+    expect(beaconLit('off', 0)).toBe(false);
+    expect(beaconLit('unknown', 0)).toBe(false);
   });
 });

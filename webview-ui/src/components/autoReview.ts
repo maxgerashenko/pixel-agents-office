@@ -1,4 +1,6 @@
 import {
+  AUTO_REVIEW_BEACON_CYCLE_BEATS,
+  AUTO_REVIEW_BEACON_LIT_BEATS,
   AUTO_REVIEW_PALETTE_DAY_OFF,
   AUTO_REVIEW_PALETTE_DAY_ON,
   AUTO_REVIEW_PALETTE_NIGHT_OFF,
@@ -91,4 +93,9 @@ export function spriteRuns(rows: readonly string[]): SpriteRun[] {
 export function nextAutoReview(view: AutoReviewView): boolean | null {
   if (view.pending) return null;
   return view.state !== 'on';
+}
+
+/** Pure: whether the beacon is lit on this beat. It blinks only on a known "on". */
+export function beaconLit(state: AutoReviewView['state'], beat: number): boolean {
+  return state === 'on' && beat % AUTO_REVIEW_BEACON_CYCLE_BEATS < AUTO_REVIEW_BEACON_LIT_BEATS;
 }

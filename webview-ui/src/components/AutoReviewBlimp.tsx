@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import {
+  AUTO_REVIEW_BEACON,
+  AUTO_REVIEW_BEACON_COLOR,
   AUTO_REVIEW_BLIMP,
   AUTO_REVIEW_BLIMP_SCALE,
   AUTO_REVIEW_CHECK_MS,
@@ -10,6 +12,7 @@ import {
 import { skyAt, skyFractionNow, skyOverride } from '../office/engine/skyCycle.js';
 import { transport } from '../transport/index.js';
 import {
+  beaconLit,
   blimpPalette,
   getAutoReview,
   nextAutoReview,
@@ -21,7 +24,7 @@ const isNight = (): boolean => skyAt(skyOverride() ?? skyFractionNow(new Date())
 
 /**
  * Top-left sky control: the AUTO REVIEW blimp. It shows the flow repo's `AUTO_REVIEW`
- * variable as GitHub holds it (blue and gold, propeller turning = on; drained grey, still =
+ * variable as GitHub holds it (blue and gold, propeller turning, a red beacon blinking on top = on; drained grey, still =
  * off) and a tap flips it. Nothing here is optimistic: the blimp blinks while the server
  * applies the tap, then shows the value read back.
  */
@@ -92,7 +95,7 @@ export function AutoReviewBlimp({
           viewBox={`0 0 ${cols} ${rows}`}
           shapeRendering="crispEdges"
           aria-hidden="true"
-          className="auto-review-sprite"
+          className="auto-review-sprite overflow-visible"
         >
           {runs.map((r) => (
             <rect
@@ -105,6 +108,16 @@ export function AutoReviewBlimp({
             />
           ))}
           <rect x={blade[0]} y={blade[1]} width={blade[2]} height={blade[3]} fill={palette.P} />
+          {beaconLit(view.state, beat) && (
+            <rect
+              data-testid="auto-review-beacon"
+              x={AUTO_REVIEW_BEACON[0]}
+              y={AUTO_REVIEW_BEACON[1]}
+              width={AUTO_REVIEW_BEACON[2]}
+              height={AUTO_REVIEW_BEACON[3]}
+              fill={AUTO_REVIEW_BEACON_COLOR}
+            />
+          )}
         </svg>
       </button>
       {shownError && (

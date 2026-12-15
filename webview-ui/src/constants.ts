@@ -1124,6 +1124,15 @@ export const AUTO_REVIEW_PALETTE_NIGHT_OFF: Readonly<Record<string, string>> = {
  */
 export const AUTO_REVIEW_BLIMP_SCALE = 1.5;
 export const AUTO_REVIEW_CHECK_MS = 250;
+/**
+ * The beacon standing on top of the hull (drawn above the sprite's box), lit only while the switch is on: [x, y, width, height] in
+ * sprite pixels, its colour, and its blink (lit for the first beats of each cycle of
+ * AUTO_REVIEW_CHECK_MS beats).
+ */
+export const AUTO_REVIEW_BEACON = [32, -2, 2, 2] as const;
+export const AUTO_REVIEW_BEACON_COLOR = '#ff3b30';
+export const AUTO_REVIEW_BEACON_CYCLE_BEATS = 6;
+export const AUTO_REVIEW_BEACON_LIT_BEATS = 2;
 /** How long the reason for a refused tap stays under the blimp. */
 export const AUTO_REVIEW_ERROR_SHOW_MS = 8000;
 /** The propeller blades behind the tail, two frames of [x, y, width, height] in sprite pixels. */
