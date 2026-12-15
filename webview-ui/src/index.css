@@ -575,7 +575,7 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
   }
 }
 @keyframes blimp-pending {
@@ -587,7 +587,7 @@
   animation: blimp-float 4s steps(4, end) infinite;
 }
 .auto-review-blimp:not([data-auto-review='on']) .auto-review-sprite {
-  transform: translateY(6px);
+  transform: translateY(3px);
 }
 [data-auto-review='unknown'] .auto-review-sprite {
   opacity: 0.6;

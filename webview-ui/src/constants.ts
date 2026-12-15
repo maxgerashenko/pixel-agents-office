@@ -1118,8 +1118,11 @@ export const AUTO_REVIEW_PALETTE_NIGHT_OFF: Readonly<Record<string, string>> = {
   E: '#3e445a',
   N: '#2a2e3c',
 };
-/** CSS pixels per sprite pixel of the blimp, and how often it checks day or night. */
-export const AUTO_REVIEW_BLIMP_SCALE = 3;
+/**
+ * CSS pixels per sprite pixel of the blimp (1.5 is three device pixels on a 2x screen, so it
+ * stays crisp on the iPad), and how often it checks day or night.
+ */
+export const AUTO_REVIEW_BLIMP_SCALE = 1.5;
 export const AUTO_REVIEW_CHECK_MS = 250;
 /** How long the reason for a refused tap stays under the blimp. */
 export const AUTO_REVIEW_ERROR_SHOW_MS = 8000;
