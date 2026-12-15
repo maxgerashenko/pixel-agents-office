@@ -6,6 +6,7 @@ import Fastify from 'fastify';
 
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
+import type { AutoReviewTracker } from './autoReviewTracker.js';
 import { boardSyncLiveness, readBoardSyncHeartbeat } from './boardLabelSync.js';
 import type {
   AssetCache,
@@ -70,6 +71,8 @@ export interface HttpServerOptions {
   /** The dish and lamp mast's GitHub limits; absent = the gauge is not drawn. */
   githubLimits?: GithubLimitsTracker;
   rules?: RulesTracker;
+  /** The auto-review blimp's switch; absent = the blimp is not drawn. */
+  autoReview?: AutoReviewTracker;
   /** Decoy server tally for the red label and the burning house; absent = no honeypot. */
   honeypot?: HoneypotTracker;
   /** Callback when a hook event is received */
@@ -301,6 +304,7 @@ function registerWebSocketRoute(
     const releaseIssueBoardViewer = options.issueBoard?.addViewer();
     const releaseGithubLimitsViewer = options.githubLimits?.addViewer();
     const releaseRulesViewer = options.rules?.addViewer();
+    const releaseAutoReviewViewer = options.autoReview?.addViewer();
 
     // Pipe store events to WebSocket client
     const onAgentAdded = (id: number, agent: AgentState) => {
@@ -352,6 +356,7 @@ function registerWebSocketRoute(
           issueBoard: options.issueBoard,
           githubLimits: options.githubLimits,
           rules: options.rules,
+          autoReview: options.autoReview,
           honeypot: options.honeypot,
         });
       } catch {
@@ -368,6 +373,7 @@ function registerWebSocketRoute(
       releaseCloudViewer?.();
       releaseGithubLimitsViewer?.();
       releaseRulesViewer?.();
+      releaseAutoReviewViewer?.();
       releaseIssueBoardViewer?.();
     });
   });

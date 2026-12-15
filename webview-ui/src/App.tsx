@@ -4,6 +4,7 @@ import { renameAreaInMappings } from '../../core/src/areaRenames.js';
 import { toMajorMinor } from './changelogData.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
 import { AttackLogModal } from './components/AttackLogModal.js';
+import { AutoReviewBlimp } from './components/AutoReviewBlimp.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
@@ -15,8 +16,13 @@ import { IntroBubble } from './components/IntroBubble.js';
 import { MergeCelebration } from './components/MergeCelebration.js';
 import { MigrationNotice } from './components/MigrationNotice.js';
 import { MusicButton } from './components/MusicButton.js';
-import { agentsNeedingPermission, permissionRequests } from './components/needsYou.js';
+import {
+  agentsNeedingPermission,
+  needsYouEntries as needsYouLogEntries,
+  permissionRequests,
+} from './components/needsYou.js';
 import { NeedsYouEdge } from './components/NeedsYouEdge.js';
+import { NeedsYouLog } from './components/NeedsYouLog.js';
 import { NeedsYouModal } from './components/NeedsYouModal.js';
 import { RulesModal } from './components/RulesModal.js';
 import { SettingsModal } from './components/SettingsModal.js';
@@ -935,6 +941,11 @@ function App() {
           )}
         </div>
       )}
+      {/* The auto-review switch, a blimp at the top left of the sky: the mirror of
+          the sky button on the right. Desktop and tablet only. */}
+      {!isDebugMode && !isMobile && (
+        <AutoReviewBlimp readOnly={officeReadOnly} className="absolute left-24 top-24 z-44" />
+      )}
       {!isDebugMode && <MergeCelebration />}
 
       {/* Mobile: Settings floats top-left (the layout editor stays desktop-
@@ -1000,6 +1011,12 @@ function App() {
       }
     >
       <NeedsYouEdge agentIds={needsYouIds} />
+      {!isMobile && (
+        <NeedsYouLog
+          entries={needsYouLogEntries(agentTools, terminalDrawer.getName)}
+          onSelect={handleCardSelect}
+        />
+      )}
       {/* Usage strip: a full-width row at the top that TAKES layout space (it is
           nothing, and takes none, until a status-line tap reports a live
           window). Mobile stacks it above the sliding track, so it stays put

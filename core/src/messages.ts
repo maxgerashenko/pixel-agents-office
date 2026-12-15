@@ -31,6 +31,7 @@ export type ServerMessage =
   | CloudSessionsUpdate
   | GithubLimitsUpdate
   | RulesUpdate
+  | AutoReviewUpdate
   | IssueBoardUpdate
   | HoneypotUpdate
   | LayoutLoaded
@@ -80,6 +81,7 @@ export type ClientMessage =
   | SetShowAreas
   | SetShowHoneypotStatus
   | SetBypassPermissions
+  | SetAutoReview
   | SetShowHostDirectories
   | SaveDirectory
   | RemoveDirectory
@@ -296,6 +298,15 @@ export interface RulesEntry {
   items: string[];
 }
 
+export interface AutoReviewUpdate {
+  type: 'autoReviewUpdate';
+  state: AnonymousSchema_109;
+  pending: boolean;
+  error?: string;
+}
+
+export type AnonymousSchema_109 = 'on' | 'off' | 'unknown';
+
 export interface IssueBoardUpdate {
   type: 'issueBoardUpdate';
   issues: IssueBoardCard[];
@@ -308,7 +319,7 @@ export interface IssueBoardCard {
   status: IssueBoardStatus;
   url: string;
   progress?: IssueBoardProgress;
-  details: AnonymousSchema_114;
+  details: AnonymousSchema_118;
 }
 
 export type IssueBoardStatus =
@@ -323,7 +334,7 @@ export type IssueBoardStatus =
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
 
-export interface AnonymousSchema_114 {
+export interface AnonymousSchema_118 {
   labels: string[];
   beforeAfter: string;
   doneWhen: string;
@@ -332,15 +343,15 @@ export interface AnonymousSchema_114 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_125[];
+  decisions: AnonymousSchema_129[];
 }
 
-export interface AnonymousSchema_125 {
+export interface AnonymousSchema_129 {
   question: string;
-  options: AnonymousSchema_128[];
+  options: AnonymousSchema_132[];
 }
 
-export interface AnonymousSchema_128 {
+export interface AnonymousSchema_132 {
   label: string;
   recommended: boolean;
   ticked: boolean;
@@ -359,12 +370,12 @@ export interface HoneypotHit {
   method: string;
   path: string;
   source: string;
-  origin: AnonymousSchema_141;
+  origin: AnonymousSchema_145;
   alarm: boolean;
   ageMs: number;
 }
 
-export type AnonymousSchema_141 = 'decoy' | 'app';
+export type AnonymousSchema_145 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';
@@ -660,6 +671,11 @@ export interface SetShowHoneypotStatus {
 
 export interface SetBypassPermissions {
   type: 'setBypassPermissions';
+  enabled: boolean;
+}
+
+export interface SetAutoReview {
+  type: 'setAutoReview';
   enabled: boolean;
 }
 
