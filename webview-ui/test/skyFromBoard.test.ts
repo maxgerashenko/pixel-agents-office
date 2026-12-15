@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
+import { honeypotCounterRects } from '../src/office/engine/honeypot.js';
 import type { IssueBoardCardView } from '../src/office/engine/issueBoard.js';
 import { skyTasksFromBoard } from '../src/office/engine/skyFromBoard.js';
 import { activeTaskCount, drawActiveCount } from '../src/office/engine/skyTasks.js';
@@ -79,19 +80,40 @@ test('activeTaskCount counts coding, tests, design and review, not waiting statu
   assert.equal(activeTaskCount(list), 5);
 });
 
-test('the sign shows active now, today and all-time highs in a row', () => {
-  const texts: string[] = [];
-  const ctx = {
-    set font(_v: string) {},
-    measureText: (t: string) => ({ width: t.length * 5 }),
-    fillRect: () => {},
-    fillText: (t: string) => {
-      texts.push(t);
-    },
-  } as unknown as CanvasRenderingContext2D;
-  const field = { left: 0, top: 100, width: 50, twinDx: 0 } as never;
-  drawActiveCount(ctx, field, 2, 3);
-  assert.equal(texts.length, 3);
-  assert.equal(texts[0], '3');
-  assert.ok(Number(texts[1]) >= 3 && Number(texts[2]) >= Number(texts[1]));
+test('the active sign shows three building-style digits, centred on a panel as tall as they are', () => {
+  const draw = (count: number): { rects: number[][]; texts: number } => {
+    const rects: number[][] = [];
+    let texts = 0;
+    const ctx = {
+      fillRect: (...r: number[]) => {
+        rects.push(r);
+      },
+      fillText: () => {
+        texts++;
+      },
+    } as unknown as CanvasRenderingContext2D;
+    drawActiveCount(ctx, { left: 0, top: 100, width: 50, twinDx: 0 } as never, 2, count);
+    return { rects, texts };
+  };
+  const seven = draw(7);
+  assert.equal(seven.texts, 0, 'no lettering, digits only');
+  // legs (2), shadow, plate, then the digits' bars
+  const plate = seven.rects[3];
+  assert.deepEqual(
+    plate.slice(2),
+    [13 * 2, 7 * 2],
+    'three 3x5 digits, 1 apart, 1 of yellow round them',
+  );
+  assert.equal(plate[0] + plate[2] / 2, 25, 'centred over the field');
+  const bars = seven.rects.slice(4);
+  assert.deepEqual(
+    bars,
+    honeypotCounterRects(7).map(([x, y, w, h]) => [
+      plate[0] + (1 + x) * 2,
+      plate[1] + (1 + y) * 2,
+      w * 2,
+      h * 2,
+    ]),
+  );
+  assert.notDeepEqual(draw(128).rects.slice(4), bars);
 });
