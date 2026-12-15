@@ -12,6 +12,12 @@
  * is placed in the widest gap, and flyers that still end up too close drift apart slowly. The trail is a white line (solid by day, dashed by night).
  */
 import {
+  SKY_ACTIVE_LABEL_GAP_UNITS,
+  SKY_ACTIVE_LABEL_SIZE_UNITS,
+  SKY_ACTIVE_LEG_COLOR,
+  SKY_ACTIVE_NUMBER_COLOR,
+  SKY_ACTIVE_PLATE_COLOR,
+  SKY_ACTIVE_STAGES,
   SKY_AIRFIELD_CLEARANCE,
   SKY_AIRFIELD_CLIMB_DX,
   SKY_AIRFIELD_CLIMB_SEC,
@@ -27,7 +33,9 @@ import {
   SKY_AIRFIELD_TAKEOFF_TAXI_SEC,
   SKY_PR_NUMBER_EDGE_GAP_UNITS,
   SKY_PR_NUMBER_FREE_SIDE_UNITS,
+  SKY_PR_NUMBER_MIN_FONT_PX,
   SKY_PR_NUMBER_ROOM_UNITS,
+  SKY_PR_NUMBER_SHADOW_COLOR,
   SKY_ROCKET_DESCENT_SEC,
   SKY_ROCKET_FADE_FROM,
   SKY_ROCKET_FAR_SCALE,
@@ -972,6 +980,51 @@ export function skyAirfieldAt(deviceX: number, deviceY: number): boolean {
   return !!h && deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1;
 }
 
+/** Tasks in an active process: coding, tests, design and review (waiting statuses are not counted). */
+export function activeTaskCount(list: SkyTask[]): number {
+  return list.filter((t) => (SKY_ACTIVE_STAGES as readonly SkyTaskStage[]).includes(t.stage))
+    .length;
+}
+
+/** Text width in the current font (a rough guess where the context cannot measure). */
+function textWidth(ctx: CanvasRenderingContext2D, text: string, size: number): number {
+  return ctx.measureText?.(text)?.width ?? text.length * size * 0.6;
+}
+
+/** "ACTIVE n" centred just above the field. */
+function drawActiveCount(
+  ctx: CanvasRenderingContext2D,
+  field: Airfield,
+  px: number,
+  count: number,
+): void {
+  const size = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_LABEL_SIZE_UNITS * px);
+  const word = 'ACTIVE ';
+  const num = String(count);
+  const cx = field.left + (field.width + field.twinDx) / 2;
+  const y = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
+  ctx.font = `${size}px 'FS Pixel Sans'`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
+  const wordW = textWidth(ctx, word, size);
+  const numW = textWidth(ctx, num, size);
+  const x = cx - (wordW + numW) / 2;
+  // one plate behind the whole label, like a taxiway sign, standing on two legs
+  const pad = px * 1.5;
+  const plateW = wordW + numW + 2 * pad;
+  const legW = Math.max(px, Math.round(px * 1.5));
+  const legTop = y + pad;
+  ctx.fillStyle = SKY_ACTIVE_LEG_COLOR;
+  for (const lx of [x - pad + 2 * px, x - pad + plateW - 2 * px - legW])
+    ctx.fillRect(lx, legTop, legW, field.top - legTop);
+  ctx.fillStyle = SKY_PR_NUMBER_SHADOW_COLOR;
+  ctx.fillRect(x - pad + 1, y - size - pad + 1, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillStyle = SKY_ACTIVE_PLATE_COLOR;
+  ctx.fillRect(x - pad, y - size - pad, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillStyle = SKY_ACTIVE_NUMBER_COLOR;
+  ctx.fillText(word + num, x, y);
+}
+
 /** The planes that are on the airfield (parked, taxiing, rolling): drawn above the field, whatever the hour. */
 export function drawGroundPlanes(
   ctx: CanvasRenderingContext2D,
@@ -984,9 +1037,10 @@ export function drawGroundPlanes(
   airfieldHit = {
     x0: field.left,
     x1: field.left + field.width + field.twinDx,
-    y0: field.top,
+    y0: field.top - (SKY_ACTIVE_LABEL_GAP_UNITS + SKY_ACTIVE_LABEL_SIZE_UNITS) * px,
     y1: field.top + field.height,
   };
+  drawActiveCount(ctx, field, px, activeTaskCount(tasks));
   for (const [task, s] of statesNow(sec, w, horizonY, px)) {
     if (s.mode === 'air') continue;
     const colour = SKY_TASK_COLORS[s.stageIndex];
