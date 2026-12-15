@@ -28,6 +28,7 @@ export const ISSUE_BOARD_STATUSES = [
   'in_progress',
   'in_review',
   'needs_decision',
+  'person',
   'blocked',
   'done',
 ] as const;
@@ -103,8 +104,8 @@ export function boardStatusOfIssue(issue: GhIssue): IssueBoardStatus {
   const labelNames = new Set(issue.labels.map((label) => label.name.toLowerCase()));
   for (const [flowLabel, status] of FLOW_LABEL_TO_STATUS_IN_PRIORITY_ORDER) {
     if (!labelNames.has(flowLabel)) continue;
-    // A ready issue only Max can do waits in the board's Person column, which the office does not show.
-    if (status === 'ready' && labelNames.has('runs-on:person')) return 'new';
+    // A ready issue only a person can do waits in the board's Person column.
+    if (status === 'ready' && labelNames.has('runs-on:person')) return 'person';
     return status;
   }
   // A cost-, legal-, critical- or minor-decision label alone is not Decision: the board sync only

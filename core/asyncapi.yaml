@@ -861,7 +861,7 @@ components:
     IssueBoardStatus:
       type: string
       description: The board Status column, left to right.
-      enum: [new, needs_design, ready, in_progress, in_review, needs_decision, blocked, done]
+      enum: [new, needs_design, ready, in_progress, in_review, needs_decision, person, blocked, done]
 
     LayoutLoaded:
       description: |

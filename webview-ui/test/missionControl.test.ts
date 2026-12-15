@@ -51,20 +51,20 @@ function card(number: number, status: IssueBoardCardView['status']): IssueBoardC
   return { id: `r#${number}`, number, title: `t${number}`, status, url: '' } as IssueBoardCardView;
 }
 
-test('the screen stands on the floor: 11 wide, 1 deep plus a background row, in the Tech tab but never a work computer', () => {
+test('the screen stands on the floor: 13 wide, 1 deep plus a background row, in the Tech tab but never a work computer', () => {
   const entry = getCatalogEntry('MISSION_SCREEN');
   assert.ok(entry);
-  assert.equal(entry.footprintW, 11);
+  assert.equal(entry.footprintW, 13);
   assert.equal(entry.footprintH - (entry.backgroundTiles ?? 0), 1);
   assert.ok(!entry.canPlaceOnWalls);
   assert.equal(entry.category, 'electronics');
   assert.ok(getCatalogByCategory('electronics').some((e) => e.type === 'MISSION_SCREEN'));
 });
 
-test('counts follow the six columns and ignore every other status', () => {
+test('counts follow the seven columns and ignore every other status', () => {
   assert.deepEqual(
     MISSION_SCREEN_COLUMNS.map((c) => c.label),
-    ['READY', 'CODING', 'DESIGN', 'REVIEW', 'DECISION', 'BLOCKED'],
+    ['READY', 'CODING', 'DESIGN', 'REVIEW', 'DECISION', 'PERSON', 'BLOCKED'],
   );
   const cards = [
     card(1, 'needs_design'),
@@ -78,11 +78,11 @@ test('counts follow the six columns and ignore every other status', () => {
     card(9, 'blocked'),
     card(10, 'done'),
   ];
-  assert.deepEqual(missionCounts(cards), [1, 3, 2, 0, 1, 1]);
-  assert.deepEqual(missionCounts([]), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(missionCounts(cards), [1, 3, 2, 0, 1, 0, 1]);
+  assert.deepEqual(missionCounts([]), [0, 0, 0, 0, 0, 0, 0]);
 });
 
-test('the colours: ready green, coding yellow, design blue, decision orange, review pink, blocked red, all distinct', () => {
+test('the colours: ready green, coding yellow, design blue, decision orange, review pink, person purple, blocked red, all distinct', () => {
   const rgb = (status: string): [number, number, number] => {
     const hex = MISSION_SCREEN_COLORS[status].slice(1);
     return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
@@ -97,13 +97,15 @@ test('the colours: ready green, coding yellow, design blue, decision orange, rev
   assert.ok(or > og && og > ob && og > 100, 'decision is orange');
   const [pr, pg, pb] = rgb('in_review');
   assert.ok(pr > pb && pb > pg, 'review is pink');
+  const [ur, ug, ub] = rgb('person');
+  assert.ok(ub > ug && ur > ug, 'person is purple');
   const [rr, rg, rb] = rgb('blocked');
   assert.ok(rr > 200 && rg < 120 && rb < 120, 'blocked is red');
   const colours = MISSION_SCREEN_COLUMNS.map((c) => MISSION_SCREEN_COLORS[c.status]);
   assert.equal(new Set(colours).size, MISSION_SCREEN_COLUMNS.length);
 });
 
-test('the six columns and their names fit the 11-tile sprite', () => {
+test('the seven columns and their names fit the 13-tile sprite', () => {
   const entry = getCatalogEntry('MISSION_SCREEN');
   assert.ok(entry);
   const spriteW = entry.footprintW * TILE_SIZE;

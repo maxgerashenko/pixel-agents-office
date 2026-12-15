@@ -44,11 +44,11 @@ test('columns follow the board left to right, each with its own issues, empty on
   ]);
   assert.deepEqual(
     columns.map((c) => c.label),
-    ['Ready', 'Coding', 'Design', 'Review', 'Decision', 'Blocked'],
+    ['Ready', 'Coding', 'Design', 'Review', 'Decision', 'Person', 'Blocked'],
   );
   assert.deepEqual(
     columns.map((c) => c.cards.map((x) => x.number)),
-    [[], [2, 3], [], [], [], []],
+    [[], [2, 3], [], [], [], [], []],
   );
 });
 
@@ -56,11 +56,11 @@ test('Blocked ends the board; New and Done are not shown on the board', () => {
   const columns = issueBoardColumns([card(1, 'new'), card(2, 'blocked'), card(3, 'done')]);
   assert.deepEqual(
     columns.map((c) => c.status),
-    ['ready', 'in_progress', 'needs_design', 'in_review', 'needs_decision', 'blocked'],
+    ['ready', 'in_progress', 'needs_design', 'in_review', 'needs_decision', 'person', 'blocked'],
   );
   assert.deepEqual(
     columns.map((c) => c.cards.length),
-    [0, 0, 0, 0, 0, 1],
+    [0, 0, 0, 0, 0, 0, 1],
   );
 });
 

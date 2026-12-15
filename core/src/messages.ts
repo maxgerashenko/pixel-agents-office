@@ -329,6 +329,7 @@ export type IssueBoardStatus =
   | 'in_progress'
   | 'in_review'
   | 'needs_decision'
+  | 'person'
   | 'blocked'
   | 'done';
 

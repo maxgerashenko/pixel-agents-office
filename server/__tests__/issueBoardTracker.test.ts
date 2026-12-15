@@ -36,7 +36,7 @@ describe('boardStatusOfIssue', () => {
       'blocked',
     );
     expect(boardStatusOfIssue(issue({ state: 'CLOSED', labels: labels('blocked') }))).toBe('done');
-    expect(boardStatusOfIssue(issue({ labels: labels('ready', 'runs-on:person') }))).toBe('new');
+    expect(boardStatusOfIssue(issue({ labels: labels('ready', 'runs-on:person') }))).toBe('person');
     expect(boardStatusOfIssue(issue({ labels: labels('coding', 'runs-on:person') }))).toBe(
       'in_progress',
     );
