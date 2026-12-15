@@ -567,6 +567,39 @@
     transform: translate(0, 0);
   }
 }
+/* The auto-review blimp: floats while on, sinks a little and holds still while off,
+   blinks while a tap is being applied. */
+@keyframes blimp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes blimp-pending {
+  50% {
+    opacity: 0.45;
+  }
+}
+[data-auto-review='on'] .auto-review-sprite {
+  animation: blimp-float 4s steps(4, end) infinite;
+}
+.auto-review-blimp:not([data-auto-review='on']) .auto-review-sprite {
+  transform: translateY(6px);
+}
+[data-auto-review='unknown'] .auto-review-sprite {
+  opacity: 0.6;
+}
+.auto-review-blimp[data-pending='true'] .auto-review-sprite {
+  animation: blimp-pending 0.5s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auto-review-blimp .auto-review-sprite {
+    animation: none;
+  }
+}
 [data-music='on'] .music-note {
   animation: music-dance 0.8s steps(1, end) infinite;
 }

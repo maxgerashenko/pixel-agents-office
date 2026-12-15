@@ -254,6 +254,17 @@ export const CLOUD_SESSIONS_POLL_ENV = 'PIXEL_AGENTS_CLOUD_POLL';
 /** Where a cloud session's page lives; the id already starts with `session_`. */
 export const CLOUD_SESSION_URL_PREFIX = 'https://claude.ai/code/';
 
+/** Auto-review switch (the blimp in the sky): the GitHub Actions repo variable it reads and sets. */
+export const AUTO_REVIEW_VARIABLE = 'AUTO_REVIEW';
+export const AUTO_REVIEW_ON_VALUE = 'on';
+export const AUTO_REVIEW_OFF_VALUE = 'off';
+export const AUTO_REVIEW_DEFAULT_REPO = 'maxgerashenko/prototypeRAG';
+/** Overrides the repo (`owner/name`) whose variable the blimp switches. */
+export const AUTO_REVIEW_REPO_ENV = 'PIXEL_AGENTS_AUTO_REVIEW_REPO';
+export const AUTO_REVIEW_POLL_INTERVAL_MS = 60_000;
+export const AUTO_REVIEW_TIMEOUT_MS = 20_000;
+export const AUTO_REVIEW_POLL_ENV = 'PIXEL_AGENTS_AUTO_REVIEW_POLL';
+
 /** GitHub limits gauge (the dish and the lamp mast): refresh cadence while a page is open. */
 export const GITHUB_LIMITS_POLL_INTERVAL_MS = 60_000;
 export const GITHUB_LIMITS_POLL_TIMEOUT_MS = 20_000;

@@ -1012,6 +1012,123 @@ export const SKY_BUTTON_CHECK_MS = 250;
 /** Right inset that centres the 36px zoom sign under the sky button (68px ISS width + 8px padding). */
 export const SKY_BUTTON_ZOOM_INSET = (17 * SKY_BUTTON_SCALE + 8 - 36) / 2;
 
+/**
+ * The auto-review switch: a blimp at the top left of the sky, nose to the right, lettered
+ * AUTO REVIEW. `H`/`S`/`s`/`d` hull top to belly, `B` the band, `T` the lettering, `Y` trim,
+ * `F`/`f` tail fins, `P` propeller hub, `E` engine pod, `N` its lamp, `G`/`g`/`w` the gondola
+ * and its windows, `k` struts and wheels.
+ */
+export const AUTO_REVIEW_BLIMP = [
+  '..FFFFF...............HHHHHHHHHHHHHHHHHHHHHH..................',
+  '..FFFFFF........HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH............',
+  'FFFFFFF.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS........',
+  'FFFFFFF..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.....',
+  'FFFFFFFYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY...',
+  'FFFFFFBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+  '...ffBBBBBBBBTBBTBTBTTTBTTTBBBBTTBBTTTBTBTBTBTTTBTBBBTBBBBBBY.',
+  '...fBBBBBBBBTBTBTBTBBTBBTBTBBBBTBTBTBBBTBTBTBTBBBTBBBTBBBBBBYY',
+  'PFFFFFFFFBBBTTTBTBTBBTBBTBTBBBBTTBBTTBBTBTBTBTTBBTBTBTBBBBBBYY',
+  '..ffffffBBBBTBTBTBTBBTBBTBTBBBBTBTBTBBBTBTBTBTBBBTBTBTBBBBBBYY',
+  '...ffBBBBBBBTBTBTTTBBTBBTTTBBBBTBTBTTTBBTBBTBTTTBBTBTBBBBBBBY.',
+  'FFFFFFFBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+  'FFFFFFFYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY...',
+  'FFFFFFF..sssssssssssssssssssEEsssssssssssssssssssssssssss.....',
+  'FFFFFFF.....ssssssssssssssssNsssssssssssssssssssssssss........',
+  '..FFFFFF........dddddddddddddddddddddddddddddddddd............',
+  '..FFFFF...............dddddddddddddddddddddd..................',
+  '........................................k......k..............',
+  '......................................GGGGGGGGGGGG............',
+  '......................................GwGwGwGwGwGG............',
+  '.......................................gggggggggg.............',
+  '.........................................k....k...............',
+] as const;
+/** On by day: blue and gold, flying. */
+export const AUTO_REVIEW_PALETTE_DAY_ON: Readonly<Record<string, string>> = {
+  H: '#f2f4f8',
+  S: '#d5dae3',
+  s: '#aab1bf',
+  d: '#858da0',
+  B: '#27408f',
+  Y: '#f6c244',
+  T: '#ffd84a',
+  F: '#f6c244',
+  f: '#c9962a',
+  P: '#c9ced8',
+  G: '#27408f',
+  g: '#f6c244',
+  w: '#bfe0ff',
+  k: '#3a2a24',
+  E: '#c9ced8',
+  N: '#58d06a',
+};
+/** Off by day: drained to grey, lettering dark. */
+export const AUTO_REVIEW_PALETTE_DAY_OFF: Readonly<Record<string, string>> = {
+  H: '#c4c7cc',
+  S: '#adb1b8',
+  s: '#8f949c',
+  d: '#777c85',
+  B: '#666d7c',
+  Y: '#8e8a7c',
+  T: '#4d525e',
+  F: '#8e8a7c',
+  f: '#77746a',
+  P: '#8f949c',
+  G: '#666d7c',
+  g: '#8e8a7c',
+  w: '#4d525e',
+  k: '#3a2a24',
+  E: '#8f949c',
+  N: '#5a5f69',
+};
+/** On by night: lettering and windows lit. */
+export const AUTO_REVIEW_PALETTE_NIGHT_ON: Readonly<Record<string, string>> = {
+  H: '#aab4cc',
+  S: '#8a95b0',
+  s: '#667092',
+  d: '#4d5677',
+  B: '#1c2f74',
+  Y: '#d9a534',
+  T: '#fff3a0',
+  F: '#d9a534',
+  f: '#a87c22',
+  P: '#8a95b0',
+  G: '#1c2f74',
+  g: '#d9a534',
+  w: '#ffe27a',
+  k: '#1c1c24',
+  E: '#8a95b0',
+  N: '#6cff84',
+};
+/** Off by night: a dark shape. */
+export const AUTO_REVIEW_PALETTE_NIGHT_OFF: Readonly<Record<string, string>> = {
+  H: '#5a6078',
+  S: '#4c5269',
+  s: '#3e445a',
+  d: '#33384c',
+  B: '#2c3247',
+  Y: '#4a4a52',
+  T: '#1e2233',
+  F: '#4a4a52',
+  f: '#3c3c44',
+  P: '#3e445a',
+  G: '#2c3247',
+  g: '#4a4a52',
+  w: '#1e2233',
+  k: '#14141c',
+  E: '#3e445a',
+  N: '#2a2e3c',
+};
+/** CSS pixels per sprite pixel of the blimp, and how often it checks day or night. */
+export const AUTO_REVIEW_BLIMP_SCALE = 3;
+export const AUTO_REVIEW_CHECK_MS = 250;
+/** How long the reason for a refused tap stays under the blimp. */
+export const AUTO_REVIEW_ERROR_SHOW_MS = 8000;
+/** The propeller blades behind the tail, two frames of [x, y, width, height] in sprite pixels. */
+export const AUTO_REVIEW_PROPELLER = [
+  [0, 6, 1, 5],
+  [0, 7, 1, 3],
+] as const;
+
 // ── Hourly music (YouTube IFrame player synced to the :00 clock) ──
 /** localStorage keys (per device): the track link and whether music is on. */
 export const MUSIC_URL_STORAGE_KEY = 'pixel-agents.musicUrl';
