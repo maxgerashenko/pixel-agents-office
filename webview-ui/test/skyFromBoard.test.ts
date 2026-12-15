@@ -10,7 +10,7 @@ import { test } from 'vitest';
 
 import type { IssueBoardCardView } from '../src/office/engine/issueBoard.js';
 import { skyTasksFromBoard } from '../src/office/engine/skyFromBoard.js';
-import { activeTaskCount } from '../src/office/engine/skyTasks.js';
+import { activeTaskCount, drawActiveCount } from '../src/office/engine/skyTasks.js';
 
 const card = (
   number: number,
@@ -77,4 +77,24 @@ test('activeTaskCount counts coding, tests, design and review, not waiting statu
     'needs_decision',
   ].map(mk);
   assert.equal(activeTaskCount(list), 5);
+});
+
+test('the ACTIVE count is drawn bigger than the word beside it', () => {
+  const fonts: string[] = [];
+  const texts: string[] = [];
+  const ctx = {
+    set font(v: string) {
+      fonts.push(v);
+    },
+    measureText: (t: string) => ({ width: t.length * 5 }),
+    fillRect: () => {},
+    fillText: (t: string) => {
+      texts.push(`${t}@${fonts[fonts.length - 1]}`);
+    },
+  } as unknown as CanvasRenderingContext2D;
+  const field = { left: 0, top: 100, width: 50, twinDx: 0 } as never;
+  drawActiveCount(ctx, field, 2, 7);
+  const size = (t: string): number =>
+    Number(/@(\d+)px/.exec(texts.find((x) => x.startsWith(t)) ?? '')?.[1]);
+  assert.ok(size('7') > size('ACTIVE'));
 });

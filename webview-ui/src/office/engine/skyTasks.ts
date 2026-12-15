@@ -993,7 +993,7 @@ function textWidth(ctx: CanvasRenderingContext2D, text: string, size: number): n
 }
 
 /** "ACTIVE n" centred just above the field. */
-function drawActiveCount(
+export function drawActiveCount(
   ctx: CanvasRenderingContext2D,
   field: Airfield,
   px: number,
