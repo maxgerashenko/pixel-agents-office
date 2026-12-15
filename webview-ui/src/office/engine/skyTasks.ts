@@ -991,7 +991,37 @@ function textWidth(ctx: CanvasRenderingContext2D, text: string, size: number): n
   return ctx.measureText?.(text)?.width ?? text.length * size * 0.6;
 }
 
-/** "ACTIVE n" centred just above the field. */
+const HIGHS_KEY = 'pixel-agents-active-highs';
+let highs: { day: string; today: number; ever: number } | null = null;
+
+/** Today's and all-time highest active counts, kept in localStorage; call with the current count. */
+export function updateActiveHighs(count: number): { today: number; ever: number } {
+  const day = new Date().toISOString().slice(0, 10);
+  if (!highs) {
+    highs = { day, today: 0, ever: 0 };
+    try {
+      const raw = JSON.parse(globalThis.localStorage?.getItem(HIGHS_KEY) ?? 'null');
+      if (raw && typeof raw.ever === 'number') {
+        highs = { day: raw.day, today: raw.today ?? 0, ever: raw.ever };
+      }
+    } catch {
+      /* no storage: keep in memory */
+    }
+  }
+  if (highs.day !== day) highs = { day, today: 0, ever: highs.ever };
+  if (count > highs.today || count > highs.ever) {
+    highs.today = Math.max(highs.today, count);
+    highs.ever = Math.max(highs.ever, count);
+    try {
+      globalThis.localStorage?.setItem(HIGHS_KEY, JSON.stringify(highs));
+    } catch {
+      /* ignore */
+    }
+  }
+  return { today: highs.today, ever: highs.ever };
+}
+
+/** Three numbers in a row on a taxiway-style sign: active now, today's high, all-time high. */
 function drawActiveCount(
   ctx: CanvasRenderingContext2D,
   field: Airfield,
@@ -999,8 +1029,9 @@ function drawActiveCount(
   count: number,
 ): void {
   const size = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_LABEL_SIZE_UNITS * px);
-  const word = 'ACTIVE ';
-  const num = String(count);
+  const h = updateActiveHighs(count);
+  const word = '';
+  const num = [count, h.today, h.ever].map((n) => String(n).padStart(2, ' ')).join('   ');
   const cx = field.left + (field.width + field.twinDx) / 2;
   const y = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
   ctx.font = `${size}px 'FS Pixel Sans'`;
