@@ -4,6 +4,7 @@ import { renameAreaInMappings } from '../../core/src/areaRenames.js';
 import { toMajorMinor } from './changelogData.js';
 import { AgentCardBar } from './components/AgentCardBar.js';
 import { AttackLogModal } from './components/AttackLogModal.js';
+import { AutoReviewBlimp } from './components/AutoReviewBlimp.js';
 import { BottomToolbar } from './components/BottomToolbar.js';
 import { ChangelogModal } from './components/ChangelogModal.js';
 import { ConnectionIndicator } from './components/ConnectionIndicator.js';
@@ -934,6 +935,11 @@ function App() {
             </div>
           )}
         </div>
+      )}
+      {/* The auto-review switch, a blimp at the top left of the sky: the mirror of
+          the sky button on the right. Desktop and tablet only. */}
+      {!isDebugMode && !isMobile && (
+        <AutoReviewBlimp readOnly={officeReadOnly} className="absolute left-24 top-24 z-44" />
       )}
       {!isDebugMode && <MergeCelebration />}
 

@@ -6,6 +6,7 @@ import * as path from 'path';
 
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
+import { AutoReviewTracker } from './autoReviewTracker.js';
 import { BoardLabelSync } from './boardLabelSync.js';
 import type {
   AssetCache,
@@ -67,6 +68,7 @@ export class PixelAgentsServer {
   private issueBoardTracker: IssueBoardTracker | null = null;
   private githubLimitsTracker: GithubLimitsTracker | null = null;
   private rulesTracker: RulesTracker | null = null;
+  private autoReviewTracker: AutoReviewTracker | null = null;
   private honeypotTracker: HoneypotTracker | null = null;
   private boardLabelSync: BoardLabelSync | null = null;
 
@@ -157,6 +159,7 @@ export class PixelAgentsServer {
     this.issueBoardTracker = store ? new IssueBoardTracker(store) : null;
     this.githubLimitsTracker = store ? new GithubLimitsTracker(store) : null;
     this.rulesTracker = store ? new RulesTracker(store) : null;
+    this.autoReviewTracker = store ? new AutoReviewTracker(store) : null;
     // Standalone only, and only when PIXEL_AGENTS_HONEYPOT_PORT names a port (default off).
     // The tracker itself always runs standalone: the real app reports to POST /api/honeypot
     // whether or not a decoy listens.
@@ -190,6 +193,7 @@ export class PixelAgentsServer {
       issueBoard: this.issueBoardTracker ?? undefined,
       githubLimits: this.githubLimitsTracker ?? undefined,
       rules: this.rulesTracker ?? undefined,
+      autoReview: this.autoReviewTracker ?? undefined,
       honeypot: this.honeypotTracker ?? undefined,
       runtime: options?.runtime,
       staticDir: options?.staticDir,
@@ -250,6 +254,8 @@ export class PixelAgentsServer {
     this.githubLimitsTracker = null;
     this.rulesTracker?.dispose();
     this.rulesTracker = null;
+    this.autoReviewTracker?.dispose();
+    this.autoReviewTracker = null;
     this.honeypotTracker?.dispose();
     this.honeypotTracker = null;
     this.boardLabelSync?.dispose();
