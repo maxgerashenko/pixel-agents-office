@@ -1031,7 +1031,7 @@ function drawActiveCount(
   const size = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_LABEL_SIZE_UNITS * px);
   const h = updateActiveHighs(count);
   const word = '';
-  const num = [count, h.today, h.ever].map((n) => String(n).padStart(2, ' ')).join('   ');
+  const num = [count, h.today, h.ever].join(' ');
   const cx = field.left + (field.width + field.twinDx) / 2;
   const y = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
   ctx.font = `${size}px 'FS Pixel Sans'`;
