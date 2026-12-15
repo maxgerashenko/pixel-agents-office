@@ -1403,6 +1403,9 @@ export const SKY_ACTIVE_STAGES = [
 /** The ACTIVE label stands this many sprite pixels above the field. */
 export const SKY_ACTIVE_LABEL_GAP_UNITS = 3;
 export const SKY_ACTIVE_LABEL_SIZE_UNITS = 4;
+/** Aviation taxiway-sign look: black lettering on a yellow plate. */
+export const SKY_ACTIVE_NUMBER_COLOR = 'rgba(10, 10, 20, 1)';
+export const SKY_ACTIVE_PLATE_COLOR = 'rgba(255, 204, 0, 1)';
 /** Runway lights chase along the edges at this rate (steps per second). */
 export const SKY_AIRFIELD_LIGHT_RATE = 3;
 

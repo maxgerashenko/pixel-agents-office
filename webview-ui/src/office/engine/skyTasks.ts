@@ -14,6 +14,8 @@
 import {
   SKY_ACTIVE_LABEL_GAP_UNITS,
   SKY_ACTIVE_LABEL_SIZE_UNITS,
+  SKY_ACTIVE_NUMBER_COLOR,
+  SKY_ACTIVE_PLATE_COLOR,
   SKY_ACTIVE_STAGES,
   SKY_AIRFIELD_CLEARANCE,
   SKY_AIRFIELD_CLIMB_DX,
@@ -28,7 +30,6 @@ import {
   SKY_AIRFIELD_LIFT_BLEND,
   SKY_AIRFIELD_TAKEOFF_ROLL_SEC,
   SKY_AIRFIELD_TAKEOFF_TAXI_SEC,
-  SKY_PR_NUMBER_COLOR,
   SKY_PR_NUMBER_EDGE_GAP_UNITS,
   SKY_PR_NUMBER_FREE_SIDE_UNITS,
   SKY_PR_NUMBER_MIN_FONT_PX,
@@ -984,6 +985,11 @@ export function activeTaskCount(list: SkyTask[]): number {
     .length;
 }
 
+/** Text width in the current font (a rough guess where the context cannot measure). */
+function textWidth(ctx: CanvasRenderingContext2D, text: string, size: number): number {
+  return ctx.measureText?.(text)?.width ?? text.length * size * 0.6;
+}
+
 /** "ACTIVE n" centred just above the field. */
 function drawActiveCount(
   ctx: CanvasRenderingContext2D,
@@ -992,16 +998,24 @@ function drawActiveCount(
   count: number,
 ): void {
   const size = Math.max(SKY_PR_NUMBER_MIN_FONT_PX, SKY_ACTIVE_LABEL_SIZE_UNITS * px);
-  const text = `ACTIVE ${count}`;
-  const x = field.left + (field.width + field.twinDx) / 2;
+  const word = 'ACTIVE ';
+  const num = String(count);
+  const cx = field.left + (field.width + field.twinDx) / 2;
   const y = field.top - SKY_ACTIVE_LABEL_GAP_UNITS * px;
   ctx.font = `${size}px 'FS Pixel Sans'`;
-  ctx.textAlign = 'center';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
+  const wordW = textWidth(ctx, word, size);
+  const numW = textWidth(ctx, num, size);
+  const x = cx - (wordW + numW) / 2;
+  // one plate behind the whole label, like a taxiway sign
+  const pad = px * 1.5;
   ctx.fillStyle = SKY_PR_NUMBER_SHADOW_COLOR;
-  ctx.fillText(text, x + 1, y + 1);
-  ctx.fillStyle = SKY_PR_NUMBER_COLOR;
-  ctx.fillText(text, x, y);
+  ctx.fillRect(x - pad + 1, y - size - pad + 1, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillStyle = SKY_ACTIVE_PLATE_COLOR;
+  ctx.fillRect(x - pad, y - size - pad, wordW + numW + 2 * pad, size + 2 * pad);
+  ctx.fillStyle = SKY_ACTIVE_NUMBER_COLOR;
+  ctx.fillText(word + num, x, y);
 }
 
 /** The planes that are on the airfield (parked, taxiing, rolling): drawn above the field, whatever the hour. */
