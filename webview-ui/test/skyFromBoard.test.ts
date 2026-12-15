@@ -10,6 +10,7 @@ import { test } from 'vitest';
 
 import type { IssueBoardCardView } from '../src/office/engine/issueBoard.js';
 import { skyTasksFromBoard } from '../src/office/engine/skyFromBoard.js';
+import { activeTaskCount } from '../src/office/engine/skyTasks.js';
 
 const card = (
   number: number,
@@ -62,4 +63,18 @@ test('a task carries its id, title and issue page', () => {
   assert.deepEqual(skyTasksFromBoard([card(6, 'ready')]), [
     { id: 'o/r#6', title: 'issue 6', stage: 'ready', url: 'https://github.com/o/r/issues/6' },
   ]);
+});
+
+test('activeTaskCount counts coding, tests, design and review, not waiting statuses', () => {
+  const mk = (stage: string, i: number) => ({ id: `t#${i}`, title: stage, stage }) as never;
+  const list = [
+    'coding',
+    'testing',
+    'designing',
+    'plan_ready',
+    'in_review',
+    'ready',
+    'needs_decision',
+  ].map(mk);
+  assert.equal(activeTaskCount(list), 5);
 });

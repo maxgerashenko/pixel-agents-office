@@ -1392,6 +1392,17 @@ export const SKY_PR_NUMBER_ROOM_UNITS = 5;
 /** With no room outside: the number's near edge, from the plane's centre (negative = to its left, away from the siren). */
 export const SKY_PR_NUMBER_FREE_SIDE_UNITS = -4;
 export const SKY_PR_NUMBER_OFFSET_UNITS = 6;
+/** Stages that count as active work (coding, tests, design, review) for the airfield's ACTIVE number. */
+export const SKY_ACTIVE_STAGES = [
+  'designing',
+  'plan_ready',
+  'coding',
+  'testing',
+  'in_review',
+] as const;
+/** The ACTIVE label stands this many sprite pixels above the field. */
+export const SKY_ACTIVE_LABEL_GAP_UNITS = 3;
+export const SKY_ACTIVE_LABEL_SIZE_UNITS = 4;
 /** Runway lights chase along the edges at this rate (steps per second). */
 export const SKY_AIRFIELD_LIGHT_RATE = 3;
 
