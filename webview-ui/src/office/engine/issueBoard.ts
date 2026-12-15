@@ -13,8 +13,8 @@ export const ISSUE_BOARD_COLUMNS: ReadonlyArray<{ status: IssueBoardStatus; labe
   { status: 'ready', label: 'Ready' },
   { status: 'in_progress', label: 'Coding' },
   { status: 'needs_design', label: 'Design' },
-  { status: 'needs_decision', label: 'Decision' },
   { status: 'in_review', label: 'Review' },
+  { status: 'needs_decision', label: 'Decision' },
   { status: 'blocked', label: 'Blocked' },
   { status: 'done', label: 'Done' },
 ];
