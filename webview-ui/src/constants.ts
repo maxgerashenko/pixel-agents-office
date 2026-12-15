@@ -1548,7 +1548,7 @@ export const BLOCKED_GRAPH_LINE_PX = 2;
 export const BLOCKED_GRAPH_LANE_PX = 6;
 export const BLOCKED_GRAPH_LANES = 5;
 
-// ── Mission screen (the MISSION_SCREEN item shows the board's six status counts) ──
+// ── Mission screen (the MISSION_SCREEN item shows the board's seven status counts) ──
 export const MISSION_SCREEN_FURNITURE_TYPE = 'MISSION_SCREEN';
 /** Count and label colour per status; the screen's column order follows the board, not this map. */
 export const MISSION_SCREEN_COLORS: Readonly<Record<string, string>> = {
@@ -1556,12 +1556,13 @@ export const MISSION_SCREEN_COLORS: Readonly<Record<string, string>> = {
   in_progress: '#ffd83a',
   needs_design: '#4f8df7',
   needs_decision: '#ff9a2e',
+  person: '#b07cff',
   in_review: '#ff7ac8',
   blocked: '#f0503c',
 };
 export const MISSION_SCREEN_COUNT_MAX = 99;
-/** The dark screen inside the frame starts here, and each of the six columns is this wide (sprite pixels). */
-export const MISSION_SCREEN_INNER_X = 4;
+/** The dark screen inside the frame starts here, and each of the seven columns is this wide (sprite pixels). */
+export const MISSION_SCREEN_INNER_X = 6;
 export const MISSION_SCREEN_COLUMN_W = 28;
 /** Seven-segment digits: box size, bar thickness, gap between the two digits, top edge (sprite pixels). */
 export const MISSION_SCREEN_DIGIT_W = 7;

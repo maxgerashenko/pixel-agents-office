@@ -6,8 +6,8 @@
   "canPlaceOnWalls": false,
   "canPlaceOnSurfaces": false,
   "backgroundTiles": 1,
-  "width": 176,
+  "width": 208,
   "height": 32,
-  "footprintW": 11,
+  "footprintW": 13,
   "footprintH": 2
 }
