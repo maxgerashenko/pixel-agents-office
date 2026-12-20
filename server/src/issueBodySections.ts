@@ -111,3 +111,52 @@ export function tickDecisionOption(
   });
   return lines.join('\n');
 }
+
+/** One line of plain text: no line breaks, no bold markers, single spaces. */
+function oneLine(text: string): string {
+  return text.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Pure: the body with a new answered question in its decision section: `question` in bold, one
+ * box per option, `chosenIndex` ticked. The section is created when the issue has none; a bare
+ * `none` is replaced; hidden marker lines and questions already there are kept. When a question
+ * with the same text is already there, its box is ticked instead of adding it twice. null when
+ * the indexes or texts are unusable.
+ */
+export function withAnsweredQuestion(
+  body: string,
+  question: string,
+  options: string[],
+  chosenIndex: number,
+): string | null {
+  const title = oneLine(question);
+  const lines = options.map(oneLine);
+  if (!title || lines.length < 2 || lines.some((line) => !line)) return null;
+  if (!Number.isInteger(chosenIndex) || chosenIndex < 0 || chosenIndex >= lines.length) return null;
+  const block = [
+    `**${title}**`,
+    ...lines.map((line, index) => `- [${index === chosenIndex ? 'x' : ' '}] ${line}`),
+  ].join('\n');
+
+  const names = DECISION_SECTION_NAMES.map(escapeForRegExp).join('|');
+  const section = new RegExp(
+    `^(## (?:${names})[ \\t]*\\n)([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`,
+    'im',
+  ).exec(body);
+  if (!section) return `${body.trimEnd()}\n\n## ${DECISION_SECTION_NAMES[0]}\n${block}\n`;
+
+  const existing = decisionsOfSection(section[2]);
+  const sameQuestion = existing.findIndex((q) => q.question === title);
+  if (sameQuestion >= 0 && existing[sameQuestion].options.length === lines.length)
+    return tickDecisionOption(body, sameQuestion, chosenIndex);
+
+  const kept = section[2]
+    .split('\n')
+    .filter((line) => existing.length > 0 || /^<!--.*-->$/.test(line.trim()))
+    .join('\n')
+    .trim();
+  const content = kept ? `${kept}\n\n${block}` : block;
+  const after = body.slice(section.index + section[0].length);
+  return `${body.slice(0, section.index)}${section[1]}${content}\n${after ? `\n${after}` : ''}`;
+}

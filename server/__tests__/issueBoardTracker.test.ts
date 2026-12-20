@@ -222,3 +222,107 @@ describe('IssueBoardTracker.tickDecisionOption', () => {
     expect(calls.length).toBe(1);
   });
 });
+
+describe('IssueBoardTracker.chooseDecisionOption', () => {
+  const modelReply = (count: number) =>
+    JSON.stringify({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              summary: 'Pick a cache',
+              options: Array.from({ length: count }, (_, i) => ({
+                label: `made up ${i}`,
+                does: 'does it',
+                cost: 'a day',
+                recommended: i === 0,
+              })),
+            }),
+          },
+        },
+      ],
+    });
+  const setUp = async (issueBody: string, optionCount: number) => {
+    const calls: { args: string[]; stdin?: string }[] = [];
+    const sent: Record<string, unknown>[] = [];
+    const tracker = new IssueBoardTracker({ broadcast: (m: never) => sent.push(m) } as never, {
+      dirs: () => ['/repo'],
+      fetchIssues: async () => [
+        {
+          number: 7,
+          title: 'Cache',
+          url: 'https://github.com/o/r/issues/7',
+          state: 'OPEN',
+          labels: [{ name: 'decision' }],
+          body: issueBody,
+        },
+      ],
+      runGh: async (args, stdin) => {
+        calls.push({ args, stdin });
+        return args[1] === 'view' ? JSON.stringify({ body: issueBody }) : '';
+      },
+      decisionModel: { baseUrl: 'http://x/v1', model: '' },
+      decisionFetch: async () => new Response(modelReply(optionCount)),
+    });
+    await tracker.poll();
+    await tracker.generateDecisionOptions('o/r#7');
+    return { tracker, calls, sent };
+  };
+  const last = (sent: Record<string, unknown>[]) => sent[sent.length - 1];
+
+  it("ticks the issue's own box when the options are its answers", async () => {
+    const body = '## Open questions\n**Which cache?**\n- [ ] Redis (recommended)\n- [ ] Memory\n';
+    const { tracker, calls, sent } = await setUp(body, 2);
+    expect(last(sent).fromIssue).toBe(true);
+    expect((last(sent).options as { label: string }[]).map((o) => o.label)).toEqual([
+      'Redis',
+      'Memory',
+    ]);
+    expect(await tracker.chooseDecisionOption('o/r#7', 1)).toBe(true);
+    const edit = calls.find((c) => c.args[1] === 'edit');
+    expect(edit?.stdin).toBe(
+      '## Open questions\n**Which cache?**\n- [ ] Redis (recommended)\n- [x] Memory\n',
+    );
+    expect(last(sent).chosen).toBe(1);
+  });
+
+  it('writes made-up options into the issue with the tapped one ticked', async () => {
+    const { tracker, calls, sent } = await setUp('## Scope\nserver\n', 3);
+    expect(last(sent).fromIssue).toBe(false);
+    expect(await tracker.chooseDecisionOption('o/r#7', 2)).toBe(true);
+    const edit = calls.find((c) => c.args[1] === 'edit');
+    expect(edit?.stdin).toBe(
+      [
+        '## Scope',
+        'server',
+        '',
+        '## Open questions',
+        '**Pick a cache**',
+        '- [ ] made up 0: does it. Cost: a day (recommended)',
+        '- [ ] made up 1: does it. Cost: a day',
+        '- [x] made up 2: does it. Cost: a day',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('keeps made-up options apart when the model changed the number of answers', async () => {
+    const body = '## Open questions\n**Which cache?**\n- [ ] Redis\n- [ ] Memory\n';
+    const { sent } = await setUp(body, 3);
+    expect(last(sent).fromIssue).toBe(false);
+  });
+
+  it('refuses an option that was never sent, and reports a failed write', async () => {
+    const { tracker, calls, sent } = await setUp('no section', 2);
+    expect(await tracker.chooseDecisionOption('o/r#7', 9)).toBe(false);
+    expect(await tracker.chooseDecisionOption('o/r#8', 0)).toBe(false);
+    expect(calls.filter((c) => c.args[1] === 'edit')).toEqual([]);
+    const failing = new IssueBoardTracker({ broadcast: () => {} } as never, {
+      dirs: () => [],
+      fetchIssues: async () => [],
+      runGh: async () => null,
+    });
+    expect(await failing.chooseDecisionOption('o/r#7', 0)).toBe(false);
+    expect(last(sent).chooseError).toBeUndefined();
+  });
+});

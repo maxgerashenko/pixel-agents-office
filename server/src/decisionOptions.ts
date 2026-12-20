@@ -48,6 +48,8 @@ export interface DecisionCardText {
   doneWhen: string;
   blockedBy: string;
   scope: string;
+  /** The first unanswered question the issue itself asks, with its answers; absent when it asks none. */
+  offered?: { question: string; options: string[] };
 }
 
 /** The built-in rules, used only when the skill file is not found. */
@@ -64,6 +66,7 @@ const OUTPUT_CONTRACT = [
   'Diagram 1 (how it works today): 3 to 5 boxes left to right, each with at most 5 words, and a 1 or 2 word label for the arrow to the next box.',
   'Diagram 2 (where it breaks): give the index (from 0) of the box where it breaks and one short line saying what goes wrong, with the number that shows it. Leave both out for a pure design question.',
   'Diagram 3 (the options): 2 to 4 options, each with what it does and its cost, exactly one recommended.',
+  'When the issue text has a section "Answers the issue already offers", your options must be exactly those answers, same number and same order: explain what each does and its cost and recommend one. Never add, drop or merge answers there.',
   'Reply with JSON only, no prose, in this shape:',
   '{"summary":"...","steps":[{"label":"...","arrow":"..."}],"breaksAt":1,"breakNote":"...","options":[{"label":"...","does":"...","cost":"...","recommended":true}]}',
   'Every number, cost and name must come from the issue text. Any example in the skill is about another issue: never reuse its numbers or wording. If the issue gives no number, give none.',
@@ -120,6 +123,11 @@ export function decisionPrompt(
     part('Done when', card.doneWhen),
     part('Blocked by', card.blockedBy),
     part('Scope', card.scope),
+    card.offered
+      ? `## Answers the issue already offers\nQuestion: ${card.offered.question}\n${card.offered.options
+          .map((option, index) => `${index + 1}. ${option}`)
+          .join('\n')}\n`
+      : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -171,6 +179,36 @@ export function parseDecision(rawReply: string): GeneratedDecision | null {
     o.recommended = i === firstRecommended;
   });
   return { summary: text(summary, 300), options: parsed, ...diagram };
+}
+
+/**
+ * Pure: the decision tied to the issue's own answers. When the model kept their number, each
+ * option takes the issue's wording as its label (so a tap can tick that box) and `fromIssue` is
+ * true; otherwise the options stay the model's own.
+ */
+export function alignWithOffered(
+  decision: GeneratedDecision,
+  offered: DecisionCardText['offered'],
+): { decision: GeneratedDecision; fromIssue: boolean } {
+  if (!offered || offered.options.length !== decision.options.length)
+    return { decision, fromIssue: false };
+  const options = decision.options.map((option, index) => ({
+    ...option,
+    label: offered.options[index]
+      .replace(/\s*\(recommended\)\s*/gi, ' ')
+      .trim()
+      .slice(0, 80),
+  }));
+  return { decision: { ...decision, options }, fromIssue: true };
+}
+
+/** Pure: the line written into the issue for a made-up option. */
+export function optionLineForIssue(option: GeneratedOption): string {
+  const parts = [option.label, option.does, option.cost ? `Cost: ${option.cost}` : '']
+    .map((part) => part.trim().replace(/[.:]+$/, ''))
+    .filter(Boolean);
+  const line = parts.length > 1 ? `${parts[0]}: ${parts.slice(1).join('. ')}` : parts[0];
+  return option.recommended && !/recommended/i.test(line) ? `${line} (recommended)` : line;
 }
 
 /** Pure: the diagram part of the reply; {} unless it holds at least two usable boxes. */
