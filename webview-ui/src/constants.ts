@@ -1401,8 +1401,9 @@ export const SKY_ACTIVE_STAGES = [
   'in_review',
 ] as const;
 /** The ACTIVE label stands this many sprite pixels above the field. */
-export const SKY_ACTIVE_LABEL_GAP_UNITS = 6;
-export const SKY_ACTIVE_LABEL_SIZE_UNITS = 4;
+export const SKY_ACTIVE_LABEL_GAP_UNITS = 4;
+/** Sprite pixels of yellow round the digits on the airfield's active sign. */
+export const SKY_ACTIVE_PLATE_PAD_UNITS = 1;
 /** Aviation taxiway-sign look: black lettering on a yellow plate. */
 export const SKY_ACTIVE_NUMBER_COLOR = 'rgba(10, 10, 20, 1)';
 /** The sign's two legs. */
