@@ -989,6 +989,36 @@ export function activeTaskCount(list: SkyTask[]): number {
     .length;
 }
 
+const HIGHS_KEY = 'pixel-agents-active-highs';
+let highs: { day: string; today: number; ever: number } | null = null;
+
+/** Today's and all-time highest active counts, kept in localStorage; call with the current count. */
+export function updateActiveHighs(count: number): { today: number; ever: number } {
+  const day = new Date().toISOString().slice(0, 10);
+  if (!highs) {
+    highs = { day, today: 0, ever: 0 };
+    try {
+      const raw = JSON.parse(globalThis.localStorage?.getItem(HIGHS_KEY) ?? 'null');
+      if (raw && typeof raw.ever === 'number') {
+        highs = { day: raw.day, today: raw.today ?? 0, ever: raw.ever };
+      }
+    } catch {
+      /* no storage: keep in memory */
+    }
+  }
+  if (highs.day !== day) highs = { day, today: 0, ever: highs.ever };
+  if (count > highs.today || count > highs.ever) {
+    highs.today = Math.max(highs.today, count);
+    highs.ever = Math.max(highs.ever, count);
+    try {
+      globalThis.localStorage?.setItem(HIGHS_KEY, JSON.stringify(highs));
+    } catch {
+      /* ignore */
+    }
+  }
+  return { today: highs.today, ever: highs.ever };
+}
+
 /**
  * The active count on a yellow taxiway-style sign on two legs, centred just above the field: three
  * seven-segment digits close together, the same digits and size as the counter on the village's
@@ -1000,6 +1030,7 @@ export function drawActiveCount(
   px: number,
   count: number,
 ): void {
+  updateActiveHighs(count); // keep recording today's and the all-time high
   const pad = SKY_ACTIVE_PLATE_PAD_UNITS;
   const digitsW = HONEYPOT_COUNTER_DIGITS * (HONEYPOT_COUNTER_DIGIT_W + 1) - 1;
   const plateW = (digitsW + 2 * pad) * px;
