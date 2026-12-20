@@ -4,6 +4,11 @@
 # "No AI attribution" rejects AI prefixes in branch names and AI footers,
 # trailers or session links in the PR text and commits.
 #
+# The "No AI attribution" job first strips the AI footer that a cloud session's GitHub tool appends to a PR body
+# (scripts/strip-pr-footer.mjs, ported from prototypeRAG), then checks the live body. It also runs when the body is
+# edited, so a footer added later is removed and the check turns green by itself. The build and test jobs skip that
+# `edited` run.
+#
 # Make the jobs mandatory by requiring the checks "Build and test",
 # "Tests included" and "No AI attribution" in the branch protection rule for main.
 
@@ -13,18 +18,20 @@ on:
   pull_request:
     branches:
       - main
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-gate-${{ github.ref }}
+  # A body edit must not cancel a build that is running for the same branch.
+  group: pr-gate-${{ github.ref }}-${{ github.event.action == 'edited' && 'edited' || 'code' }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build and test
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -55,6 +62,7 @@ jobs:
 
   tests-included:
     name: Tests included
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -91,11 +99,24 @@ jobs:
     name: No AI attribution
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # Best effort: a PR from a fork has a read-only token, and the check below then reports the footer.
+      # The write is by the workflow token, so it starts no new run and cannot loop.
+      - name: Strip the AI footer from the PR body
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/strip-pr-footer.mjs "$PR_NUMBER"
 
       # The repo keeps AI attribution out of branch names, PR text and commits.
       # Only these signals are checked, so docs that name the product are fine.
@@ -105,8 +126,12 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_PR_BODY: ${{ github.event.pull_request.body }}
         run: |
+          # The body after the strip step; the event's own copy is the fallback.
+          PR_BODY=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.body // ""' 2>/dev/null) || PR_BODY="$EVENT_PR_BODY"
           name='(cl[a]ude|anthrop[i]c)'
           fail=0
           if echo "$BRANCH" | grep -qiE "^($name|worktree-agent)"; then
