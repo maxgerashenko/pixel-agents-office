@@ -309,3 +309,21 @@ export const RULES_DEFAULT_TIERS: Readonly<Record<'short' | 'mid' | 'long', read
     'docs/office-control-rules.md',
   ],
 };
+
+/** Decision options: the local model that drafts options for a Decision card (an OpenAI-compatible server, e.g. LM Studio or Ollama). */
+export const DECISION_MODEL_URL_ENV = 'PIXEL_AGENTS_DECISION_MODEL_URL';
+export const DECISION_MODEL_NAME_ENV = 'PIXEL_AGENTS_DECISION_MODEL';
+export const DECISION_MODEL_DEFAULT_URL = 'http://127.0.0.1:1234/v1';
+/** The model asked for by name, so LM Studio loads it when another is in memory: the one that passed the
+ *  Mac test (usable on every call, 4 to 6 s per card); the 35b models errored or would not load. */
+export const DECISION_MODEL_DEFAULT_NAME = 'qwen3-coder-30b-a3b-instruct';
+/** A local model can be slow to load; give it this long before giving up. */
+export const DECISION_MODEL_TIMEOUT_MS = 120_000;
+export const DECISION_MODEL_MAX_OPTIONS = 4;
+/** The issue text sent to the model is cut to this many characters. */
+export const DECISION_MODEL_PROMPT_MAX_CHARS = 6000;
+export const DECISION_MODEL_MAX_STEPS = 5;
+/** The skill the local model follows: this file under one of the user's Directories, or the path this variable names. */
+export const DECISION_SKILL_PATH_ENV = 'PIXEL_AGENTS_DECISION_SKILL';
+export const DECISION_SKILL_RELATIVE_PATH = '.claude/skills/decision-diagram/SKILL.md';
+export const DECISION_SKILL_MAX_CHARS = 8000;

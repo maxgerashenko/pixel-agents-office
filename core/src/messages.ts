@@ -32,6 +32,7 @@ export type ServerMessage =
   | GithubLimitsUpdate
   | RulesUpdate
   | AutoReviewUpdate
+  | DecisionOptionsGenerated
   | IssueBoardUpdate
   | HoneypotUpdate
   | LayoutLoaded
@@ -87,7 +88,8 @@ export type ClientMessage =
   | RemoveDirectory
   | RequestDirectorySuggestions
   | RequestDiagnostics
-  | TickIssueDecisionOption;
+  | TickIssueDecisionOption
+  | GenerateDecisionOptions;
 
 export interface ProviderCapabilities {
   type: 'providerCapabilities';
@@ -307,6 +309,30 @@ export interface AutoReviewUpdate {
 
 export type AnonymousSchema_109 = 'on' | 'off' | 'unknown';
 
+export interface DecisionOptionsGenerated {
+  type: 'decisionOptionsGenerated';
+  cardId: string;
+  summary?: string;
+  options?: GeneratedDecisionOption[];
+  steps?: DecisionDiagramStep[];
+  breaksAt?: number;
+  breakNote?: string;
+  usedSkill?: boolean;
+  error?: string;
+}
+
+export interface GeneratedDecisionOption {
+  label: string;
+  does: string;
+  cost: string;
+  recommended: boolean;
+}
+
+export interface DecisionDiagramStep {
+  label: string;
+  arrow: string;
+}
+
 export interface IssueBoardUpdate {
   type: 'issueBoardUpdate';
   issues: IssueBoardCard[];
@@ -319,7 +345,7 @@ export interface IssueBoardCard {
   status: IssueBoardStatus;
   url: string;
   progress?: IssueBoardProgress;
-  details: AnonymousSchema_118;
+  details: AnonymousSchema_133;
 }
 
 export type IssueBoardStatus =
@@ -335,7 +361,7 @@ export type IssueBoardStatus =
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
 
-export interface AnonymousSchema_118 {
+export interface AnonymousSchema_133 {
   labels: string[];
   beforeAfter: string;
   doneWhen: string;
@@ -344,15 +370,15 @@ export interface AnonymousSchema_118 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_129[];
+  decisions: AnonymousSchema_144[];
 }
 
-export interface AnonymousSchema_129 {
+export interface AnonymousSchema_144 {
   question: string;
-  options: AnonymousSchema_132[];
+  options: AnonymousSchema_147[];
 }
 
-export interface AnonymousSchema_132 {
+export interface AnonymousSchema_147 {
   label: string;
   recommended: boolean;
   ticked: boolean;
@@ -371,12 +397,12 @@ export interface HoneypotHit {
   method: string;
   path: string;
   source: string;
-  origin: AnonymousSchema_145;
+  origin: AnonymousSchema_160;
   alarm: boolean;
   ageMs: number;
 }
 
-export type AnonymousSchema_145 = 'decoy' | 'app';
+export type AnonymousSchema_160 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';
@@ -710,4 +736,9 @@ export interface TickIssueDecisionOption {
   cardId: string;
   questionIndex: number;
   optionIndex: number;
+}
+
+export interface GenerateDecisionOptions {
+  type: 'generateDecisionOptions';
+  cardId: string;
 }

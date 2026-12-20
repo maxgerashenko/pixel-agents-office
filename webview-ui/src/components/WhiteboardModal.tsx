@@ -13,6 +13,7 @@ import {
 } from '../office/engine/issueBoard.js';
 import { transport } from '../transport/index.js';
 import { BlockedGraphView } from './BlockedGraphView.js';
+import { DecisionOptionsView } from './DecisionOptionsView.js';
 import { Modal } from './ui/Modal.js';
 
 /** The board scrolls inside the modal (not the modal itself), so column titles stay pinned and the
@@ -177,6 +178,7 @@ export function WhiteboardModal({
                 ),
               )}
             </div>
+            <DecisionOptionsView cardId={selected.id} status={selected.status} />
             <div data-testid="issue-option-buttons" className="flex flex-col gap-[8px] w-full">
               {selected.details.decisions.flatMap((decision, questionIndex) => [
                 <div key={`q-${decision.question}`} className="text-xs text-text-muted">
