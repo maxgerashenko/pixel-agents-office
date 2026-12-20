@@ -58,30 +58,40 @@ function StepRow({
 }
 
 /**
- * In the card details of a Decision or Blocked card: a button asks the local model for options,
- * and the answer is drawn as a summary plus one box per option (the recommended one outlined).
+ * In the top right controls of a Decision or Blocked card's details: asks the local model for
+ * options. Asking writes nothing to GitHub.
+ */
+export function DecisionOptionsAskButton({ cardId, status }: { cardId: string; status: string }) {
+  const draft = useSyncExternalStore(subscribeDecisionDrafts, () => getDecisionDraft(cardId));
+  if (!offersGeneratedOptions(status)) return null;
+  const asking = draft?.state === 'asking';
+  return (
+    <button
+      type="button"
+      data-testid="decision-options-ask"
+      disabled={asking}
+      title="Asks the local model on this computer; asking writes nothing to GitHub"
+      onClick={() => {
+        markAsking(cardId);
+        transport.send({ type: 'generateDecisionOptions', cardId });
+      }}
+      className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+    >
+      {asking ? 'Thinking...' : 'Suggest options'}
+    </button>
+  );
+}
+
+/**
+ * In the card details of a Decision or Blocked card: the local model's answer, drawn as a summary plus one box per option (the recommended one outlined).
  * A tap on an option decides: the server ticks that answer on the issue (its own box when the
  * options are the issue's answers, else the options are written into the issue with it ticked).
  */
 export function DecisionOptionsView({ cardId, status }: { cardId: string; status: string }) {
   const draft = useSyncExternalStore(subscribeDecisionDrafts, () => getDecisionDraft(cardId));
-  if (!offersGeneratedOptions(status)) return null;
-  const asking = draft?.state === 'asking';
+  if (!offersGeneratedOptions(status) || !draft || draft.state === 'asking') return null;
   return (
     <div data-testid="decision-options" className="flex flex-col gap-[8px] w-full">
-      <button
-        type="button"
-        data-testid="decision-options-ask"
-        disabled={asking}
-        title="Asks the local model on this computer; asking writes nothing to GitHub"
-        onClick={() => {
-          markAsking(cardId);
-          transport.send({ type: 'generateDecisionOptions', cardId });
-        }}
-        className="w-full min-h-[44px] text-left text-sm bg-bg border-2 border-border px-[10px] py-[6px] cursor-pointer hover:border-accent"
-      >
-        {asking ? 'Local model is thinking...' : 'Suggest options (local model)'}
-      </button>
       {draft?.state === 'error' && (
         <div data-testid="decision-options-error" className="text-xs text-red-400">
           {draft.error}
