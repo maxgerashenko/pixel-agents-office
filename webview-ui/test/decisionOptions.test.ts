@@ -49,3 +49,17 @@ test('boxes before the break work, after it are never reached', () => {
   );
   assert.equal(stepHealth(2, -1), 'ok');
 });
+
+test('a draft carries which option was written to the issue', () => {
+  const options = [{ label: 'A' }, { label: 'B' }];
+  const fresh = draftFromMessage({ options });
+  assert.equal(fresh?.state === 'ready' && fresh.chosen, -1);
+  assert.equal(fresh?.state === 'ready' && fresh.fromIssue, false);
+  const chosen = draftFromMessage({ options, fromIssue: true, chosen: 1 });
+  assert.equal(chosen?.state === 'ready' && chosen.chosen, 1);
+  assert.equal(chosen?.state === 'ready' && chosen.fromIssue, true);
+  const outOfRange = draftFromMessage({ options, chosen: 2 });
+  assert.equal(outOfRange?.state === 'ready' && outOfRange.chosen, -1);
+  const failed = draftFromMessage({ options, chooseError: 'no' });
+  assert.equal(failed?.state === 'ready' && failed.chooseError, 'no');
+});

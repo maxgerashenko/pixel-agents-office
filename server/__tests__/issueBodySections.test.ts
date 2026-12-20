@@ -4,6 +4,7 @@ import {
   decisionsOfSection,
   sectionsOfIssueBody,
   tickDecisionOption,
+  withAnsweredQuestion,
 } from '../src/issueBodySections.js';
 
 const NEW_LAYOUT = `## Before / After
@@ -123,5 +124,39 @@ describe('Open questions section', () => {
     expect(next).toContain('- [ ] Option A (recommended): env');
     expect(next).toContain('- [x] Option B: db row');
     expect(next).toContain('- [ ] run');
+  });
+});
+
+describe('withAnsweredQuestion', () => {
+  it('adds the section when the issue has none', () => {
+    expect(withAnsweredQuestion('Text\n', 'Q?', ['A', 'B'], 0)).toBe(
+      'Text\n\n## Open questions\n**Q?**\n- [x] A\n- [ ] B\n',
+    );
+  });
+  it('replaces a bare none, keeps the hidden marker and the sections after', () => {
+    const body = '## Open questions\n<!-- returns-to: design -->\nnone\n\n## Scope\nserver\n';
+    expect(withAnsweredQuestion(body, 'Q?', ['A', 'B'], 1)).toBe(
+      '## Open questions\n<!-- returns-to: design -->\n\n**Q?**\n- [ ] A\n- [x] B\n\n## Scope\nserver\n',
+    );
+  });
+  it('appends after questions already there', () => {
+    const body = '## Open questions\n**Old?**\n- [x] Yes\n- [ ] No\n';
+    expect(withAnsweredQuestion(body, 'New?', ['A', 'B'], 0)).toBe(
+      '## Open questions\n**Old?**\n- [x] Yes\n- [ ] No\n\n**New?**\n- [x] A\n- [ ] B\n',
+    );
+  });
+  it('re-ticks instead of adding the same question twice', () => {
+    const once = withAnsweredQuestion('', 'Q?', ['A', 'B'], 0) as string;
+    const twice = withAnsweredQuestion(once, 'Q?', ['A', 'B'], 1) as string;
+    expect(twice.match(/\*\*Q\?\*\*/g)).toHaveLength(1);
+    expect(twice).toContain('- [ ] A\n- [x] B');
+  });
+  it('flattens line breaks and bold marks, and refuses unusable input', () => {
+    expect(withAnsweredQuestion('', 'Q\n**x**?', ['A\nmore', 'B'], 0)).toContain(
+      '**Q x?**\n- [x] A more\n- [ ] B',
+    );
+    expect(withAnsweredQuestion('', 'Q?', ['A'], 0)).toBeNull();
+    expect(withAnsweredQuestion('', 'Q?', ['A', 'B'], 2)).toBeNull();
+    expect(withAnsweredQuestion('', ' ', ['A', 'B'], 0)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import {
   type DiagramStepView,
   getDecisionDraft,
   markAsking,
+  markSending,
   offersGeneratedOptions,
   stepHealth,
   subscribeDecisionDrafts,
@@ -57,29 +58,41 @@ function StepRow({
 }
 
 /**
- * In the card details of a Decision or Blocked card: a button asks the local model for options,
- * and the answer is drawn as a summary plus one box per option (the recommended one outlined).
- * The options are suggestions only; ticking an answer on the issue stays with the real options.
+ * In the top right controls of a Decision or Blocked card's details: asks the local model for
+ * options. Asking writes nothing to GitHub.
  */
-export function DecisionOptionsView({ cardId, status }: { cardId: string; status: string }) {
+export function DecisionOptionsAskButton({ cardId, status }: { cardId: string; status: string }) {
   const draft = useSyncExternalStore(subscribeDecisionDrafts, () => getDecisionDraft(cardId));
   if (!offersGeneratedOptions(status)) return null;
   const asking = draft?.state === 'asking';
   return (
+    <button
+      type="button"
+      data-testid="decision-options-ask"
+      disabled={asking}
+      aria-label="Suggest options"
+      title="Suggest options: asks the local model on this computer; asking writes nothing to GitHub"
+      onClick={() => {
+        markAsking(cardId);
+        transport.send({ type: 'generateDecisionOptions', cardId });
+      }}
+      className="w-[65px] text-sm bg-bg border-2 border-border px-[4px] py-[4px] cursor-pointer hover:border-accent"
+    >
+      {asking ? '...' : 'Suggest'}
+    </button>
+  );
+}
+
+/**
+ * In the card details of a Decision or Blocked card: the local model's answer, drawn as a summary plus one box per option (the recommended one outlined).
+ * A tap on an option decides: the server ticks that answer on the issue (its own box when the
+ * options are the issue's answers, else the options are written into the issue with it ticked).
+ */
+export function DecisionOptionsView({ cardId, status }: { cardId: string; status: string }) {
+  const draft = useSyncExternalStore(subscribeDecisionDrafts, () => getDecisionDraft(cardId));
+  if (!offersGeneratedOptions(status) || !draft || draft.state === 'asking') return null;
+  return (
     <div data-testid="decision-options" className="flex flex-col gap-[8px] w-full">
-      <button
-        type="button"
-        data-testid="decision-options-ask"
-        disabled={asking}
-        title="Asks the local model on this computer; nothing is written to GitHub"
-        onClick={() => {
-          markAsking(cardId);
-          transport.send({ type: 'generateDecisionOptions', cardId });
-        }}
-        className="w-full min-h-[44px] text-left text-sm bg-bg border-2 border-border px-[10px] py-[6px] cursor-pointer hover:border-accent"
-      >
-        {asking ? 'Local model is thinking...' : 'Suggest options (local model)'}
-      </button>
       {draft?.state === 'error' && (
         <div data-testid="decision-options-error" className="text-xs text-red-400">
           {draft.error}
@@ -108,21 +121,43 @@ export function DecisionOptionsView({ cardId, status }: { cardId: string; status
               </div>
             </>
           )}
-          <div className="flex flex-row gap-[8px] w-full">
+          <div className="flex flex-row items-stretch gap-[8px] w-full">
             {draft.options.map((option, index) => (
-              <div
+              <button
                 key={`${index}-${option.label}`}
+                type="button"
                 data-testid="decision-option-box"
-                className={`flex-1 min-w-0 flex flex-col gap-[4px] bg-bg border-2 p-[8px] text-xs ${option.recommended ? 'border-accent' : 'border-border'}`}
+                data-chosen={draft.chosen === index}
+                disabled={draft.sending >= 0}
+                title="Decides the issue: writes this answer to it on GitHub"
+                onClick={() => {
+                  markSending(cardId, index);
+                  transport.send({ type: 'chooseDecisionOption', cardId, optionIndex: index });
+                }}
+                className={`flex-1 min-w-0 min-h-[44px] flex flex-col gap-[4px] text-left bg-bg border-2 p-[8px] text-xs text-text cursor-pointer hover:border-accent ${draft.chosen === index ? 'border-green-400' : option.recommended ? 'border-accent' : 'border-border'}`}
               >
                 <div className="text-sm text-accent-bright">
+                  {draft.sending === index ? '[...] ' : ''}
+                  {draft.chosen === index ? '[x] ' : ''}
                   {String.fromCharCode(65 + index)}: {option.label}
                   {option.recommended ? ' (recommended)' : ''}
                 </div>
                 {option.does && <div>{option.does}</div>}
                 {option.cost && <div className="text-text-muted">Cost: {option.cost}</div>}
-              </div>
+              </button>
             ))}
+          </div>
+          {draft.chooseError && (
+            <div data-testid="decision-choose-error" className="text-xs text-red-400">
+              {draft.chooseError}
+            </div>
+          )}
+          <div data-testid="decision-choose-line" className="text-xs text-text-muted">
+            {draft.chosen >= 0
+              ? `Option ${String.fromCharCode(65 + draft.chosen)} is written to the issue on GitHub as your answer`
+              : draft.fromIssue
+                ? 'Tap an option to decide: it ticks that answer on the issue on GitHub'
+                : 'Tap an option to decide: the options are written to the issue on GitHub with yours ticked'}
           </div>
           <div data-testid="decision-skill-line" className="text-xs text-text-muted">
             {draft.usedSkill

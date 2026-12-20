@@ -89,7 +89,8 @@ export type ClientMessage =
   | RequestDirectorySuggestions
   | RequestDiagnostics
   | TickIssueDecisionOption
-  | GenerateDecisionOptions;
+  | GenerateDecisionOptions
+  | ChooseDecisionOption;
 
 export interface ProviderCapabilities {
   type: 'providerCapabilities';
@@ -318,6 +319,9 @@ export interface DecisionOptionsGenerated {
   breaksAt?: number;
   breakNote?: string;
   usedSkill?: boolean;
+  fromIssue?: boolean;
+  chosen?: number;
+  chooseError?: string;
   error?: string;
 }
 
@@ -345,7 +349,7 @@ export interface IssueBoardCard {
   status: IssueBoardStatus;
   url: string;
   progress?: IssueBoardProgress;
-  details: AnonymousSchema_133;
+  details: AnonymousSchema_136;
 }
 
 export type IssueBoardStatus =
@@ -361,7 +365,7 @@ export type IssueBoardStatus =
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
 
-export interface AnonymousSchema_133 {
+export interface AnonymousSchema_136 {
   labels: string[];
   beforeAfter: string;
   doneWhen: string;
@@ -370,15 +374,15 @@ export interface AnonymousSchema_133 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_144[];
-}
-
-export interface AnonymousSchema_144 {
-  question: string;
-  options: AnonymousSchema_147[];
+  decisions: AnonymousSchema_147[];
 }
 
 export interface AnonymousSchema_147 {
+  question: string;
+  options: AnonymousSchema_150[];
+}
+
+export interface AnonymousSchema_150 {
   label: string;
   recommended: boolean;
   ticked: boolean;
@@ -397,12 +401,12 @@ export interface HoneypotHit {
   method: string;
   path: string;
   source: string;
-  origin: AnonymousSchema_160;
+  origin: AnonymousSchema_163;
   alarm: boolean;
   ageMs: number;
 }
 
-export type AnonymousSchema_160 = 'decoy' | 'app';
+export type AnonymousSchema_163 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';
@@ -741,4 +745,10 @@ export interface TickIssueDecisionOption {
 export interface GenerateDecisionOptions {
   type: 'generateDecisionOptions';
   cardId: string;
+}
+
+export interface ChooseDecisionOption {
+  type: 'chooseDecisionOption';
+  cardId: string;
+  optionIndex: number;
 }
