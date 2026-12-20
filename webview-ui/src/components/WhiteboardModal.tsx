@@ -13,7 +13,7 @@ import {
 } from '../office/engine/issueBoard.js';
 import { transport } from '../transport/index.js';
 import { BlockedGraphView } from './BlockedGraphView.js';
-import { DecisionOptionsView } from './DecisionOptionsView.js';
+import { DecisionOptionsView, SuggestOptionsButton } from './DecisionOptionsView.js';
 import { Modal } from './ui/Modal.js';
 
 /** The board scrolls inside the modal (not the modal itself), so column titles stay pinned and the
@@ -234,6 +234,7 @@ export function WhiteboardModal({
                     Open PR
                   </button>
                 )}
+              <SuggestOptionsButton cardId={selected.id} status={selected.status} />
               <button
                 type="button"
                 data-testid="issue-details-close"
