@@ -13,9 +13,12 @@ import {
   ISSUE_BOARD_POLL_TIMEOUT_MS,
 } from './constants.js';
 import {
+  alignWithOffered,
   askLocalModel,
   type ChatFetch,
   type DecisionModelConfig,
+  type GeneratedDecision,
+  optionLineForIssue,
   readDecisionSkill,
 } from './decisionOptions.js';
 import {
@@ -23,6 +26,7 @@ import {
   decisionsOfSection,
   sectionsOfIssueBody,
   tickDecisionOption,
+  withAnsweredQuestion,
 } from './issueBodySections.js';
 import { type GhPr, stageOfPr, type TaskStage } from './taskTracker.js';
 
@@ -323,6 +327,11 @@ export interface IssueBoardTrackerOptions {
  */
 export class IssueBoardTracker {
   private latest: IssueBoardCard[] = [];
+  /** Per card: the options last sent to the offices, which a `chooseDecisionOption` picks from. */
+  private readonly drafts = new Map<
+    string,
+    { decision: GeneratedDecision; usedSkill: boolean; questionIndex?: number }
+  >();
   private timer: NodeJS.Timeout | null = null;
   private viewers = 0;
   private inFlight = false;
@@ -386,7 +395,7 @@ export class IssueBoardTracker {
 
   /**
    * Asks the local model for options for the card and broadcasts `decisionOptionsGenerated`
-   * (ok with the options, or an error line). Never touches GitHub.
+   * (ok with the options, or an error line). Asking never touches GitHub.
    */
   async generateDecisionOptions(cardId: string): Promise<void> {
     const card = this.latest.find((c) => c.id === cardId);
@@ -399,8 +408,17 @@ export class IssueBoardTracker {
       return;
     }
     const skill = readDecisionSkill(this.dirs());
+    // The first question the issue asks that has no tick yet: its answers are the options.
+    const questionIndex = card.details.decisions.findIndex(
+      (question) => !question.options.some((option) => option.ticked),
+    );
+    const asked = questionIndex >= 0 ? card.details.decisions[questionIndex] : undefined;
+    const offered = asked && {
+      question: asked.question,
+      options: asked.options.map((option) => option.label),
+    };
     try {
-      const decision = await askLocalModel(
+      const answer = await askLocalModel(
         {
           number: card.number,
           title: card.title,
@@ -409,24 +427,93 @@ export class IssueBoardTracker {
           doneWhen: card.details.doneWhen,
           blockedBy: card.details.blockedBy,
           scope: card.details.scope,
+          offered,
         },
         this.decisionModel,
         this.decisionFetch,
         skill,
       );
-      this.store.broadcast({
-        type: 'decisionOptionsGenerated',
-        cardId,
-        ...decision,
+      const { decision, fromIssue } = alignWithOffered(answer, offered);
+      this.drafts.set(cardId, {
+        decision,
         usedSkill: skill !== undefined,
+        questionIndex: fromIssue ? questionIndex : undefined,
       });
+      this.broadcastDraft(cardId);
     } catch (err) {
+      this.drafts.delete(cardId);
       this.store.broadcast({
         type: 'decisionOptionsGenerated',
         cardId,
         error: err instanceof Error ? err.message : 'Local model failed',
       });
     }
+  }
+
+  private broadcastDraft(cardId: string, outcome: { chosen?: number; chooseError?: string } = {}) {
+    const draft = this.drafts.get(cardId);
+    if (!draft) return;
+    this.store.broadcast({
+      type: 'decisionOptionsGenerated',
+      cardId,
+      ...draft.decision,
+      usedSkill: draft.usedSkill,
+      fromIssue: draft.questionIndex !== undefined,
+      ...outcome,
+    });
+  }
+
+  /**
+   * Decides the card with option `optionIndex` of the options last sent for it: ticks the issue's
+   * own box when the options came from the issue, else writes them into the issue as a new
+   * question with this one ticked. Broadcasts the options again with `chosen` or `chooseError`.
+   */
+  async chooseDecisionOption(cardId: string, optionIndex: number): Promise<boolean> {
+    const draft = this.drafts.get(cardId);
+    if (!draft || !draft.decision.options[optionIndex]) return false;
+    const written =
+      draft.questionIndex !== undefined
+        ? await this.tickDecisionOption(cardId, draft.questionIndex, optionIndex)
+        : await this.editIssueBody(cardId, (body) =>
+            withAnsweredQuestion(
+              body,
+              draft.decision.summary || 'Which option?',
+              draft.decision.options.map(optionLineForIssue),
+              optionIndex,
+            ),
+          );
+    this.broadcastDraft(
+      cardId,
+      written ? { chosen: optionIndex } : { chooseError: 'Could not write the answer to GitHub' },
+    );
+    return written;
+  }
+
+  /** Reads the issue body, applies `change` (null = leave it) and writes it back; true when written. */
+  private async editIssueBody(
+    cardId: string,
+    change: (body: string) => string | null,
+  ): Promise<boolean> {
+    const match = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(cardId);
+    if (!match) return false;
+    const [, repo, number] = match;
+    const viewed = await this.runGh(['issue', 'view', number, '--repo', repo, '--json', 'body']);
+    if (viewed === null) return false;
+    let body: string;
+    try {
+      body = (JSON.parse(viewed) as { body?: string }).body ?? '';
+    } catch {
+      return false;
+    }
+    const next = change(body);
+    if (next === null) return false;
+    const written = await this.runGh(
+      ['issue', 'edit', number, '--repo', repo, '--body-file', '-'],
+      next,
+    );
+    if (written === null) return false;
+    void this.poll();
+    return true;
   }
 
   addViewer(): () => void {

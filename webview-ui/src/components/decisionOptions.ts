@@ -27,6 +27,13 @@ export type DecisionDraft =
       breakNote: string;
       /** The model was given the decision-diagram skill file (false: built-in rules). */
       usedSkill: boolean;
+      /** The options are the issue's own answers (false: the model made them up). */
+      fromIssue: boolean;
+      /** The option written to the issue on GitHub; -1 until one was. */
+      chosen: number;
+      /** The option a tap is sending right now; -1 when none. Local only. */
+      sending: number;
+      chooseError: string;
     }
   | { state: 'error'; error: string };
 
@@ -44,6 +51,9 @@ export function draftFromMessage(msg: {
   breaksAt?: unknown;
   breakNote?: unknown;
   usedSkill?: unknown;
+  fromIssue?: unknown;
+  chosen?: unknown;
+  chooseError?: unknown;
   error?: unknown;
 }): DecisionDraft | null {
   if (typeof msg.error === 'string' && msg.error) return { state: 'error', error: msg.error };
@@ -74,11 +84,26 @@ export function draftFromMessage(msg: {
     breaksAt,
     breakNote: breaksAt >= 0 && typeof msg.breakNote === 'string' ? msg.breakNote : '',
     usedSkill: msg.usedSkill === true,
+    fromIssue: msg.fromIssue === true,
+    chosen:
+      typeof msg.chosen === 'number' && msg.chosen >= 0 && msg.chosen < options.length
+        ? msg.chosen
+        : -1,
+    sending: -1,
+    chooseError: typeof msg.chooseError === 'string' ? msg.chooseError : '',
   };
 }
 
 export function markAsking(cardId: string): void {
   drafts.set(cardId, { state: 'asking' });
+  notify();
+}
+
+/** A tap on option `index`: shown as sending until the server answers. */
+export function markSending(cardId: string, index: number): void {
+  const draft = drafts.get(cardId);
+  if (draft?.state !== 'ready') return;
+  drafts.set(cardId, { ...draft, sending: index, chooseError: '' });
   notify();
 }
 
@@ -90,6 +115,9 @@ export function setDecisionOptions(msg: {
   breaksAt?: unknown;
   breakNote?: unknown;
   usedSkill?: unknown;
+  fromIssue?: unknown;
+  chosen?: unknown;
+  chooseError?: unknown;
   error?: unknown;
 }): void {
   if (typeof msg.cardId !== 'string') return;
