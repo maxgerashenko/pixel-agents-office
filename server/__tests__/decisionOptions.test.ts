@@ -1,6 +1,15 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 
-import { askLocalModel, decisionPrompt, parseDecision } from '../src/decisionOptions.js';
+import {
+  askLocalModel,
+  decisionPrompt,
+  decisionSystemPrompt,
+  parseDecision,
+  readDecisionSkill,
+} from '../src/decisionOptions.js';
 
 const card = {
   number: 7,
@@ -94,5 +103,45 @@ describe('askLocalModel', () => {
   });
   it('prompt carries the issue text as data', () => {
     expect(decisionPrompt(card).user).toContain('slow -> fast');
+  });
+});
+
+describe('decision skill', () => {
+  const repoWithSkill = (text: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'skill-'));
+    mkdirSync(join(dir, '.claude/skills/decision-diagram'), { recursive: true });
+    writeFileSync(join(dir, '.claude/skills/decision-diagram/SKILL.md'), text);
+    return dir;
+  };
+  it('reads the first Directory that has the skill, without its front matter', () => {
+    const dir = repoWithSkill('---\nname: decision-diagram\n---\n\n# Decision diagram\nRules.');
+    expect(readDecisionSkill(['/nope', dir], {})).toBe('# Decision diagram\nRules.');
+    expect(readDecisionSkill(['/nope'], {})).toBeUndefined();
+  });
+  it('an env path wins over the Directories', () => {
+    const dir = repoWithSkill('from dir');
+    const other = join(mkdtempSync(join(tmpdir(), 'skill-')), 'S.md');
+    writeFileSync(other, 'from env');
+    expect(readDecisionSkill([dir], { PIXEL_AGENTS_DECISION_SKILL: other })).toBe('from env');
+  });
+  it('the skill replaces the built-in rules and the JSON contract stays', () => {
+    const withSkill = decisionSystemPrompt('MY SKILL TEXT');
+    expect(withSkill).toContain('MY SKILL TEXT');
+    expect(withSkill).toContain('Reply with JSON only');
+    expect(withSkill).not.toContain('You help a busy person decide');
+    expect(decisionSystemPrompt()).toContain('You help a busy person decide');
+  });
+  it('the skill reaches the model', async () => {
+    let body = '';
+    await askLocalModel(
+      card,
+      { baseUrl: 'http://x/v1', model: '' },
+      async (_u, init) => {
+        body = String(init.body);
+        return new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }));
+      },
+      'MY SKILL TEXT',
+    );
+    expect(body).toContain('MY SKILL TEXT');
   });
 });

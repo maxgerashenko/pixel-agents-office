@@ -12,7 +12,12 @@ import {
   ISSUE_BOARD_POLL_INTERVAL_MS,
   ISSUE_BOARD_POLL_TIMEOUT_MS,
 } from './constants.js';
-import { askLocalModel, type ChatFetch, type DecisionModelConfig } from './decisionOptions.js';
+import {
+  askLocalModel,
+  type ChatFetch,
+  type DecisionModelConfig,
+  readDecisionSkill,
+} from './decisionOptions.js';
 import {
   type DecisionQuestion,
   decisionsOfSection,
@@ -393,6 +398,7 @@ export class IssueBoardTracker {
       });
       return;
     }
+    const skill = readDecisionSkill(this.dirs());
     try {
       const decision = await askLocalModel(
         {
@@ -406,8 +412,14 @@ export class IssueBoardTracker {
         },
         this.decisionModel,
         this.decisionFetch,
+        skill,
       );
-      this.store.broadcast({ type: 'decisionOptionsGenerated', cardId, ...decision });
+      this.store.broadcast({
+        type: 'decisionOptionsGenerated',
+        cardId,
+        ...decision,
+        usedSkill: skill !== undefined,
+      });
     } catch (err) {
       this.store.broadcast({
         type: 'decisionOptionsGenerated',

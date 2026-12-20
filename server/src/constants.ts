@@ -320,3 +320,7 @@ export const DECISION_MODEL_MAX_OPTIONS = 4;
 /** The issue text sent to the model is cut to this many characters. */
 export const DECISION_MODEL_PROMPT_MAX_CHARS = 6000;
 export const DECISION_MODEL_MAX_STEPS = 5;
+/** The skill the local model follows: this file under one of the user's Directories, or the path this variable names. */
+export const DECISION_SKILL_PATH_ENV = 'PIXEL_AGENTS_DECISION_SKILL';
+export const DECISION_SKILL_RELATIVE_PATH = '.claude/skills/decision-diagram/SKILL.md';
+export const DECISION_SKILL_MAX_CHARS = 8000;

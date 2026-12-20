@@ -667,6 +667,9 @@ components:
         breakNote:
           type: string
           description: One short line on what goes wrong there.
+        usedSkill:
+          type: boolean
+          description: True when the model was given the decision-diagram skill file; false when it was not found and the built-in rules were used.
         error:
           type: string
 

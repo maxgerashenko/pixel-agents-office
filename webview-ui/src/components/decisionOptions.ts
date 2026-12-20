@@ -25,6 +25,8 @@ export type DecisionDraft =
       /** -1 when nothing breaks (a pure design question). */
       breaksAt: number;
       breakNote: string;
+      /** The model was given the decision-diagram skill file (false: built-in rules). */
+      usedSkill: boolean;
     }
   | { state: 'error'; error: string };
 
@@ -41,6 +43,7 @@ export function draftFromMessage(msg: {
   steps?: unknown;
   breaksAt?: unknown;
   breakNote?: unknown;
+  usedSkill?: unknown;
   error?: unknown;
 }): DecisionDraft | null {
   if (typeof msg.error === 'string' && msg.error) return { state: 'error', error: msg.error };
@@ -70,6 +73,7 @@ export function draftFromMessage(msg: {
     steps,
     breaksAt,
     breakNote: breaksAt >= 0 && typeof msg.breakNote === 'string' ? msg.breakNote : '',
+    usedSkill: msg.usedSkill === true,
   };
 }
 
@@ -85,6 +89,7 @@ export function setDecisionOptions(msg: {
   steps?: unknown;
   breaksAt?: unknown;
   breakNote?: unknown;
+  usedSkill?: unknown;
   error?: unknown;
 }): void {
   if (typeof msg.cardId !== 'string') return;

@@ -124,6 +124,11 @@ export function DecisionOptionsView({ cardId, status }: { cardId: string; status
               </div>
             ))}
           </div>
+          <div data-testid="decision-skill-line" className="text-xs text-text-muted">
+            {draft.usedSkill
+              ? 'Made by the local model with the decision-diagram skill'
+              : 'Skill file not found: the local model used the built-in rules'}
+          </div>
         </>
       )}
     </div>
