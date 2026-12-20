@@ -369,6 +369,12 @@ export function handleClientMessage(
       break;
     }
 
+    case 'generateDecisionOptions': {
+      if (typeof msg.cardId !== 'string') break;
+      void ctx.issueBoard?.generateDecisionOptions(msg.cardId);
+      break;
+    }
+
     case 'setAutoReview': {
       if (typeof msg.enabled !== 'boolean') break;
       // The tracker broadcasts the position GitHub holds afterwards, never the ask.

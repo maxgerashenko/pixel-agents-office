@@ -309,3 +309,13 @@ export const RULES_DEFAULT_TIERS: Readonly<Record<'short' | 'mid' | 'long', read
     'docs/office-control-rules.md',
   ],
 };
+
+/** Decision options: the local model that drafts options for a Decision card (an OpenAI-compatible server, e.g. LM Studio or Ollama). */
+export const DECISION_MODEL_URL_ENV = 'PIXEL_AGENTS_DECISION_MODEL_URL';
+export const DECISION_MODEL_NAME_ENV = 'PIXEL_AGENTS_DECISION_MODEL';
+export const DECISION_MODEL_DEFAULT_URL = 'http://127.0.0.1:1234/v1';
+/** A local model can be slow to load; give it this long before giving up. */
+export const DECISION_MODEL_TIMEOUT_MS = 120_000;
+export const DECISION_MODEL_MAX_OPTIONS = 4;
+/** The issue text sent to the model is cut to this many characters. */
+export const DECISION_MODEL_PROMPT_MAX_CHARS = 6000;

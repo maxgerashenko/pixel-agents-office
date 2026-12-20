@@ -12,6 +12,7 @@ import {
   ISSUE_BOARD_POLL_INTERVAL_MS,
   ISSUE_BOARD_POLL_TIMEOUT_MS,
 } from './constants.js';
+import { askLocalModel, type ChatFetch, type DecisionModelConfig } from './decisionOptions.js';
 import {
   type DecisionQuestion,
   decisionsOfSection,
@@ -305,6 +306,9 @@ export interface IssueBoardTrackerOptions {
   intervalMs?: number;
   /** Runs `gh <args>` (optional stdin) and returns stdout, null on failure. */
   runGh?: (args: string[], stdin?: string) => Promise<string | null>;
+  /** Local model settings and transport for decision options (default: env + fetch). */
+  decisionModel?: DecisionModelConfig;
+  decisionFetch?: ChatFetch;
 }
 
 /**
@@ -323,6 +327,8 @@ export class IssueBoardTracker {
   private readonly fetchIssues: (dir: string) => Promise<GhIssue[] | null>;
   private readonly intervalMs: number;
   private readonly runGh: (args: string[], stdin?: string) => Promise<string | null>;
+  private readonly decisionModel?: DecisionModelConfig;
+  private readonly decisionFetch?: ChatFetch;
 
   constructor(
     private readonly store: Pick<AgentStateStore, 'broadcast'>,
@@ -333,6 +339,8 @@ export class IssueBoardTracker {
     this.fetchIssues = opts.fetchIssues ?? fetchIssues;
     this.intervalMs = opts.intervalMs ?? ISSUE_BOARD_POLL_INTERVAL_MS;
     this.runGh = opts.runGh ?? runGh;
+    this.decisionModel = opts.decisionModel;
+    this.decisionFetch = opts.decisionFetch;
   }
 
   currentMessage(): Record<string, unknown> {
@@ -369,6 +377,44 @@ export class IssueBoardTracker {
     if (written === null) return false;
     void this.poll();
     return true;
+  }
+
+  /**
+   * Asks the local model for options for the card and broadcasts `decisionOptionsGenerated`
+   * (ok with the options, or an error line). Never touches GitHub.
+   */
+  async generateDecisionOptions(cardId: string): Promise<void> {
+    const card = this.latest.find((c) => c.id === cardId);
+    if (!card) {
+      this.store.broadcast({
+        type: 'decisionOptionsGenerated',
+        cardId,
+        error: 'Card not on the board',
+      });
+      return;
+    }
+    try {
+      const decision = await askLocalModel(
+        {
+          number: card.number,
+          title: card.title,
+          labels: card.details.labels,
+          beforeAfter: card.details.beforeAfter,
+          doneWhen: card.details.doneWhen,
+          blockedBy: card.details.blockedBy,
+          scope: card.details.scope,
+        },
+        this.decisionModel,
+        this.decisionFetch,
+      );
+      this.store.broadcast({ type: 'decisionOptionsGenerated', cardId, ...decision });
+    } catch (err) {
+      this.store.broadcast({
+        type: 'decisionOptionsGenerated',
+        cardId,
+        error: err instanceof Error ? err.message : 'Local model failed',
+      });
+    }
   }
 
   addViewer(): () => void {
