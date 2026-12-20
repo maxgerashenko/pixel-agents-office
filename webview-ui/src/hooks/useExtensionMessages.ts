@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { diffAreaRenames, renameAreaInMappings } from '../../../core/src/areaRenames.js';
 import type { HoneypotUpdate, HooksConsentRequest } from '../../../core/src/messages.js';
 import { setAutoReviewUpdate } from '../components/autoReview.js';
+import { setDecisionOptions } from '../components/decisionOptions.js';
 import { setRulesUpdate } from '../components/rulesData.js';
 import type { UsageView } from '../components/usageView.js';
 import { asUsageWindow } from '../components/usageView.js';
@@ -833,6 +834,8 @@ export function useExtensionMessages(
         setRulesUpdate(msg as { found?: unknown; tiers?: unknown });
       } else if (msg.type === 'autoReviewUpdate') {
         setAutoReviewUpdate(msg as { state?: unknown; pending?: unknown; error?: unknown });
+      } else if (msg.type === 'decisionOptionsGenerated') {
+        setDecisionOptions(msg as Parameters<typeof setDecisionOptions>[0]);
       } else if (msg.type === 'githubLimitsUpdate') {
         const share = (limit: unknown): number | null => {
           const l = limit as { used?: number; limit?: number } | undefined;
