@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   askLocalModel,
+  decisionModelConfig,
   decisionPrompt,
   decisionSystemPrompt,
   parseDecision,
@@ -143,5 +144,13 @@ describe('decision skill', () => {
       'MY SKILL TEXT',
     );
     expect(body).toContain('MY SKILL TEXT');
+  });
+});
+
+describe('decisionModelConfig', () => {
+  it('asks for the tested model by name unless the environment says otherwise', () => {
+    expect(decisionModelConfig({}).model).toBe('qwen3-coder-30b-a3b-instruct');
+    expect(decisionModelConfig({ PIXEL_AGENTS_DECISION_MODEL: 'other' }).model).toBe('other');
+    expect(decisionModelConfig({ PIXEL_AGENTS_DECISION_MODEL: '' }).model).toBe('');
   });
 });

@@ -314,6 +314,9 @@ export const RULES_DEFAULT_TIERS: Readonly<Record<'short' | 'mid' | 'long', read
 export const DECISION_MODEL_URL_ENV = 'PIXEL_AGENTS_DECISION_MODEL_URL';
 export const DECISION_MODEL_NAME_ENV = 'PIXEL_AGENTS_DECISION_MODEL';
 export const DECISION_MODEL_DEFAULT_URL = 'http://127.0.0.1:1234/v1';
+/** The model asked for by name, so LM Studio loads it when another is in memory: the one that passed the
+ *  Mac test (usable on every call, 4 to 6 s per card); the 35b models errored or would not load. */
+export const DECISION_MODEL_DEFAULT_NAME = 'qwen3-coder-30b-a3b-instruct';
 /** A local model can be slow to load; give it this long before giving up. */
 export const DECISION_MODEL_TIMEOUT_MS = 120_000;
 export const DECISION_MODEL_MAX_OPTIONS = 4;

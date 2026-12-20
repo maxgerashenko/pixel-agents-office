@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 import {
+  DECISION_MODEL_DEFAULT_NAME,
   DECISION_MODEL_DEFAULT_URL,
   DECISION_MODEL_MAX_OPTIONS,
   DECISION_MODEL_MAX_STEPS,
@@ -202,14 +203,14 @@ export type ChatFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 export interface DecisionModelConfig {
   baseUrl: string;
-  /** Empty = let the server pick the model it has loaded. */
+  /** Empty (set the variable to '') = let the server pick the model it has loaded. */
   model: string;
 }
 
 export function decisionModelConfig(env: NodeJS.ProcessEnv = process.env): DecisionModelConfig {
   return {
     baseUrl: (env[DECISION_MODEL_URL_ENV] || DECISION_MODEL_DEFAULT_URL).replace(/\/+$/, ''),
-    model: env[DECISION_MODEL_NAME_ENV] ?? '',
+    model: env[DECISION_MODEL_NAME_ENV] ?? DECISION_MODEL_DEFAULT_NAME,
   };
 }
 
