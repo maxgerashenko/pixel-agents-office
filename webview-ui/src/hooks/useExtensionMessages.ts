@@ -835,9 +835,7 @@ export function useExtensionMessages(
       } else if (msg.type === 'autoReviewUpdate') {
         setAutoReviewUpdate(msg as { state?: unknown; pending?: unknown; error?: unknown });
       } else if (msg.type === 'decisionOptionsGenerated') {
-        setDecisionOptions(
-          msg as { cardId?: unknown; summary?: unknown; options?: unknown; error?: unknown },
-        );
+        setDecisionOptions(msg as Parameters<typeof setDecisionOptions>[0]);
       } else if (msg.type === 'githubLimitsUpdate') {
         const share = (limit: unknown): number | null => {
           const l = limit as { used?: number; limit?: number } | undefined;

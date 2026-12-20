@@ -38,6 +38,33 @@ describe('parseDecision', () => {
   });
 });
 
+describe('parseDecision diagram', () => {
+  const withSteps = (extra: object) => JSON.stringify({ ...JSON.parse(reply), ...extra });
+  it('reads boxes, clears the last arrow and keeps a valid break', () => {
+    const d = parseDecision(
+      withSteps({
+        steps: [{ label: 'User', arrow: 'asks' }, 'Bot', { label: 'Tools', arrow: 'x' }],
+        breaksAt: 1,
+        breakNote: '0 of 4 tool calls',
+      }),
+    );
+    expect(d?.steps).toEqual([
+      { label: 'User', arrow: 'asks' },
+      { label: 'Bot', arrow: '' },
+      { label: 'Tools', arrow: '' },
+    ]);
+    expect(d?.breaksAt).toBe(1);
+    expect(d?.breakNote).toBe('0 of 4 tool calls');
+  });
+  it('drops a diagram of one box and an out-of-range break, keeping the options', () => {
+    expect(parseDecision(withSteps({ steps: ['only'] }))?.steps).toBeUndefined();
+    const d = parseDecision(withSteps({ steps: ['a', 'b'], breaksAt: 9, breakNote: 'n' }));
+    expect(d?.breaksAt).toBeUndefined();
+    expect(d?.breakNote).toBeUndefined();
+    expect(d?.options).toHaveLength(3);
+  });
+});
+
 describe('askLocalModel', () => {
   const config = { baseUrl: 'http://x/v1', model: '' };
   const ok = async () =>

@@ -314,6 +314,9 @@ export interface DecisionOptionsGenerated {
   cardId: string;
   summary?: string;
   options?: GeneratedDecisionOption[];
+  steps?: DecisionDiagramStep[];
+  breaksAt?: number;
+  breakNote?: string;
   error?: string;
 }
 
@@ -322,6 +325,11 @@ export interface GeneratedDecisionOption {
   does: string;
   cost: string;
   recommended: boolean;
+}
+
+export interface DecisionDiagramStep {
+  label: string;
+  arrow: string;
 }
 
 export interface IssueBoardUpdate {
@@ -336,7 +344,7 @@ export interface IssueBoardCard {
   status: IssueBoardStatus;
   url: string;
   progress?: IssueBoardProgress;
-  details: AnonymousSchema_127;
+  details: AnonymousSchema_132;
 }
 
 export type IssueBoardStatus =
@@ -352,7 +360,7 @@ export type IssueBoardStatus =
 
 export type IssueBoardProgress = 'writing_plan' | 'plan_ready' | 'coding' | 'testing';
 
-export interface AnonymousSchema_127 {
+export interface AnonymousSchema_132 {
   labels: string[];
   beforeAfter: string;
   doneWhen: string;
@@ -361,15 +369,15 @@ export interface AnonymousSchema_127 {
   verify: string;
   pullRequestStage?: string;
   pullRequestUrl?: string;
-  decisions: AnonymousSchema_138[];
+  decisions: AnonymousSchema_143[];
 }
 
-export interface AnonymousSchema_138 {
+export interface AnonymousSchema_143 {
   question: string;
-  options: AnonymousSchema_141[];
+  options: AnonymousSchema_146[];
 }
 
-export interface AnonymousSchema_141 {
+export interface AnonymousSchema_146 {
   label: string;
   recommended: boolean;
   ticked: boolean;
@@ -388,12 +396,12 @@ export interface HoneypotHit {
   method: string;
   path: string;
   source: string;
-  origin: AnonymousSchema_154;
+  origin: AnonymousSchema_159;
   alarm: boolean;
   ageMs: number;
 }
 
-export type AnonymousSchema_154 = 'decoy' | 'app';
+export type AnonymousSchema_159 = 'decoy' | 'app';
 
 export interface LayoutLoaded {
   type: 'layoutLoaded';

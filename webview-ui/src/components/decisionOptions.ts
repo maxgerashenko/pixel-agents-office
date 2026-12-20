@@ -6,9 +6,26 @@ export interface GeneratedOptionView {
   recommended: boolean;
 }
 
+export interface DiagramStepView {
+  label: string;
+  arrow: string;
+}
+
+/** How a box is drawn in the "where it breaks" row. */
+export type StepHealth = 'ok' | 'broken' | 'unreached';
+
 export type DecisionDraft =
   | { state: 'asking' }
-  | { state: 'ready'; summary: string; options: GeneratedOptionView[] }
+  | {
+      state: 'ready';
+      summary: string;
+      options: GeneratedOptionView[];
+      /** Empty when the model drew no diagram. */
+      steps: DiagramStepView[];
+      /** -1 when nothing breaks (a pure design question). */
+      breaksAt: number;
+      breakNote: string;
+    }
   | { state: 'error'; error: string };
 
 const drafts = new Map<string, DecisionDraft>();
@@ -21,6 +38,9 @@ const notify = () => {
 export function draftFromMessage(msg: {
   summary?: unknown;
   options?: unknown;
+  steps?: unknown;
+  breaksAt?: unknown;
+  breakNote?: unknown;
   error?: unknown;
 }): DecisionDraft | null {
   if (typeof msg.error === 'string' && msg.error) return { state: 'error', error: msg.error };
@@ -36,10 +56,20 @@ export function draftFromMessage(msg: {
     });
   }
   if (options.length === 0) return null;
+  const steps: DiagramStepView[] = [];
+  for (const step of Array.isArray(msg.steps) ? (msg.steps as Record<string, unknown>[]) : []) {
+    if (typeof step?.label !== 'string') continue;
+    steps.push({ label: step.label, arrow: typeof step.arrow === 'string' ? step.arrow : '' });
+  }
+  const at = msg.breaksAt;
+  const breaksAt = typeof at === 'number' && at >= 0 && at < steps.length ? at : -1;
   return {
     state: 'ready',
     summary: typeof msg.summary === 'string' ? msg.summary : '',
     options,
+    steps,
+    breaksAt,
+    breakNote: breaksAt >= 0 && typeof msg.breakNote === 'string' ? msg.breakNote : '',
   };
 }
 
@@ -52,6 +82,9 @@ export function setDecisionOptions(msg: {
   cardId?: unknown;
   summary?: unknown;
   options?: unknown;
+  steps?: unknown;
+  breaksAt?: unknown;
+  breakNote?: unknown;
   error?: unknown;
 }): void {
   if (typeof msg.cardId !== 'string') return;
@@ -73,4 +106,10 @@ export function subscribeDecisionDrafts(listener: () => void): () => void {
 /** Pure: only Decision and Blocked cards offer the local model's options. */
 export function offersGeneratedOptions(status: string): boolean {
   return status === 'needs_decision' || status === 'blocked';
+}
+
+/** Pure: boxes before the break work, the break is broken, the rest is never reached. */
+export function stepHealth(index: number, breaksAt: number): StepHealth {
+  if (breaksAt < 0 || index < breaksAt) return 'ok';
+  return index === breaksAt ? 'broken' : 'unreached';
 }

@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
 
-import { draftFromMessage, offersGeneratedOptions } from '../src/components/decisionOptions.js';
+import {
+  draftFromMessage,
+  offersGeneratedOptions,
+  stepHealth,
+} from '../src/components/decisionOptions.js';
 
 test('an error message becomes an error draft', () => {
   assert.deepEqual(draftFromMessage({ error: 'down' }), { state: 'error', error: 'down' });
@@ -25,4 +29,23 @@ test('only Decision and Blocked cards offer options', () => {
   assert.equal(offersGeneratedOptions('needs_decision'), true);
   assert.equal(offersGeneratedOptions('blocked'), true);
   assert.equal(offersGeneratedOptions('ready'), false);
+});
+
+test('the diagram rides along and a bad break index means nothing breaks', () => {
+  const options = [{ label: 'A' }];
+  const steps = [{ label: 'User', arrow: 'asks' }, { label: 'Bot' }];
+  const good = draftFromMessage({ options, steps, breaksAt: 1, breakNote: 'n' });
+  assert.equal(good?.state === 'ready' && good.breaksAt, 1);
+  assert.equal(good?.state === 'ready' && good.steps[1].arrow, '');
+  const bad = draftFromMessage({ options, steps, breaksAt: 5, breakNote: 'n' });
+  assert.equal(bad?.state === 'ready' && bad.breaksAt, -1);
+  assert.equal(bad?.state === 'ready' && bad.breakNote, '');
+});
+
+test('boxes before the break work, after it are never reached', () => {
+  assert.deepEqual(
+    [0, 1, 2].map((i) => stepHealth(i, 1)),
+    ['ok', 'broken', 'unreached'],
+  );
+  assert.equal(stepHealth(2, -1), 'ok');
 });

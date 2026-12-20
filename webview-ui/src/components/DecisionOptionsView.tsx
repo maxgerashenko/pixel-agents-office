@@ -2,11 +2,59 @@ import { useSyncExternalStore } from 'react';
 
 import { transport } from '../transport/index.js';
 import {
+  type DiagramStepView,
   getDecisionDraft,
   markAsking,
   offersGeneratedOptions,
+  stepHealth,
   subscribeDecisionDrafts,
 } from './decisionOptions.js';
+
+const HEALTH_CLASS = {
+  ok: 'border-green-400 text-green-400',
+  broken: 'border-red-400 text-red-400',
+  unreached: 'border-border text-text-muted',
+} as const;
+
+/** One row of boxes joined by labelled arrows; `plain` draws every box neutral. */
+function StepRow({
+  steps,
+  breaksAt,
+  plain = false,
+}: {
+  steps: DiagramStepView[];
+  breaksAt: number;
+  plain?: boolean;
+}) {
+  return (
+    <div data-testid="decision-diagram-row" className="flex flex-row items-stretch w-full">
+      {steps.flatMap((step, index) => {
+        const health = stepHealth(index, breaksAt);
+        const box = (
+          <div
+            key={`box-${index}`}
+            data-health={plain ? 'plain' : health}
+            className={`flex-1 min-w-0 flex items-center justify-center text-center bg-bg border-2 p-[8px] text-xs ${plain ? 'border-border' : HEALTH_CLASS[health]}`}
+          >
+            {step.label}
+          </div>
+        );
+        if (index === steps.length - 1) return [box];
+        const dead = !plain && health !== 'ok';
+        return [
+          box,
+          <div
+            key={`arrow-${index}`}
+            className={`flex-none w-[72px] flex flex-col items-center justify-center text-xs ${dead ? 'text-red-400' : 'text-text-muted'}`}
+          >
+            <span className="leading-none">{step.arrow}</span>
+            <span className="leading-none">{dead ? '--x->' : '---->'}</span>
+          </div>,
+        ];
+      })}
+    </div>
+  );
+}
 
 /**
  * In the card details of a Decision or Blocked card: a button asks the local model for options,
@@ -40,6 +88,26 @@ export function DecisionOptionsView({ cardId, status }: { cardId: string; status
       {draft?.state === 'ready' && (
         <>
           {draft.summary && <div className="text-xs">{draft.summary}</div>}
+          {draft.steps.length > 0 && (
+            <>
+              <div className="text-xs text-text-muted">1. How it works today</div>
+              <StepRow steps={draft.steps} breaksAt={-1} plain />
+              {draft.breaksAt >= 0 && (
+                <>
+                  <div className="text-xs text-text-muted">2. Where it breaks</div>
+                  <StepRow steps={draft.steps} breaksAt={draft.breaksAt} />
+                  {draft.breakNote && (
+                    <div data-testid="decision-break-note" className="text-xs text-red-400">
+                      {draft.breakNote}
+                    </div>
+                  )}
+                </>
+              )}
+              <div className="text-xs text-text-muted">
+                {draft.breaksAt >= 0 ? '3' : '2'}. The options
+              </div>
+            </>
+          )}
           <div className="flex flex-row gap-[8px] w-full">
             {draft.options.map((option, index) => (
               <div

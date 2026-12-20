@@ -319,3 +319,4 @@ export const DECISION_MODEL_TIMEOUT_MS = 120_000;
 export const DECISION_MODEL_MAX_OPTIONS = 4;
 /** The issue text sent to the model is cut to this many characters. */
 export const DECISION_MODEL_PROMPT_MAX_CHARS = 6000;
+export const DECISION_MODEL_MAX_STEPS = 5;
