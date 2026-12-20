@@ -74,9 +74,9 @@ export function SuggestOptionsButton({ cardId, status }: { cardId: string; statu
         markAsking(cardId);
         transport.send({ type: 'generateDecisionOptions', cardId });
       }}
-      className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent disabled:cursor-default disabled:text-text-muted"
+      className="w-[65px] text-sm bg-bg border-2 border-border px-[4px] py-[4px] cursor-pointer hover:border-accent disabled:cursor-default disabled:text-text-muted"
     >
-      {asking ? 'Thinking...' : 'Suggest'}
+      {asking ? '...' : 'Suggest'}
     </button>
   );
 }
