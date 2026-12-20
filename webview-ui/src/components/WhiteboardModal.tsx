@@ -216,23 +216,27 @@ export function WhiteboardModal({
               <button
                 type="button"
                 data-testid="issue-open-github"
+                aria-label="Open on GitHub"
+                title="Open on GitHub"
                 disabled={!isOpenableIssueUrl(selected.url)}
                 onClick={() => window.open(selected.url, '_blank', 'noopener,noreferrer')}
-                className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+                className="w-[65px] text-sm bg-bg border-2 border-border px-[4px] py-[4px] cursor-pointer hover:border-accent"
               >
-                Open on GitHub
+                GitHub
               </button>
               {selected.details.pullRequestUrl &&
                 isOpenableIssueUrl(selected.details.pullRequestUrl) && (
                   <button
                     type="button"
                     data-testid="issue-open-pr"
+                    aria-label="Open the pull request"
+                    title="Open the pull request"
                     onClick={() =>
                       window.open(selected.details.pullRequestUrl, '_blank', 'noopener,noreferrer')
                     }
-                    className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+                    className="w-[65px] text-sm bg-bg border-2 border-border px-[4px] py-[4px] cursor-pointer hover:border-accent"
                   >
-                    Open PR
+                    PR
                   </button>
                 )}
               <button
@@ -240,7 +244,7 @@ export function WhiteboardModal({
                 data-testid="issue-details-close"
                 aria-label="Close details"
                 onClick={() => setSelectedId(null)}
-                className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+                className="w-[65px] text-sm bg-bg border-2 border-border px-[4px] py-[4px] cursor-pointer hover:border-accent"
               >
                 X
               </button>
@@ -256,7 +260,7 @@ export function WhiteboardModal({
                     .querySelector(`[data-card-id="${CSS.escape(next)}"]`)
                     ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                 }}
-                className="w-[130px] min-h-[44px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+                className="w-[65px] min-h-[44px] text-sm bg-bg border-2 border-border px-[4px] py-[4px] cursor-pointer hover:border-accent"
               >
                 Next
               </button>

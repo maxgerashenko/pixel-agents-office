@@ -70,14 +70,15 @@ export function DecisionOptionsAskButton({ cardId, status }: { cardId: string; s
       type="button"
       data-testid="decision-options-ask"
       disabled={asking}
-      title="Asks the local model on this computer; asking writes nothing to GitHub"
+      aria-label="Suggest options"
+      title="Suggest options: asks the local model on this computer; asking writes nothing to GitHub"
       onClick={() => {
         markAsking(cardId);
         transport.send({ type: 'generateDecisionOptions', cardId });
       }}
-      className="w-[130px] text-sm bg-bg border-2 border-border px-[10px] py-[4px] cursor-pointer hover:border-accent"
+      className="w-[65px] text-sm bg-bg border-2 border-border px-[4px] py-[4px] cursor-pointer hover:border-accent"
     >
-      {asking ? 'Thinking...' : 'Suggest options'}
+      {asking ? '...' : 'Suggest'}
     </button>
   );
 }
