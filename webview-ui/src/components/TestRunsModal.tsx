@@ -92,12 +92,16 @@ export function TestRunsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
       onClose={onClose}
       title="Tests"
       zIndex={WHITEBOARD_MODAL_Z_INDEX}
-      className="min-w-[min(520px,100%)]!"
+      className="min-w-[min(860px,100%)]!"
     >
-      <div className="flex flex-col gap-[16px] px-4 pb-4" data-testid="test-runs-modal">
-        <TestSection kind="e2e" data={runs?.e2e} />
-        <div className="h-[2px] bg-border" />
-        <TestSection kind="python" data={runs?.python} />
+      <div className="flex flex-wrap gap-[16px] px-4 pb-4" data-testid="test-runs-modal">
+        <div className="flex flex-1 flex-col gap-[8px] min-w-[300px]">
+          <TestSection kind="e2e" data={runs?.e2e} />
+        </div>
+        <div className="w-[2px] self-stretch bg-border" />
+        <div className="flex flex-1 flex-col gap-[8px] min-w-[300px]">
+          <TestSection kind="python" data={runs?.python} />
+        </div>
       </div>
     </Modal>
   );
