@@ -1791,4 +1791,6 @@ export const SKY_TESTS: Record<string, readonly [string, string]> = {
 export const SKY_TESTS_PASS_COLOR = '#5fe07a';
 export const SKY_TESTS_FAIL_COLOR = '#ff4b4b';
 export const SKY_TESTS_RUN_COLOR = '#ffc83d';
-export const SKY_TESTS_ARC_COLOR = '#9ff0ff';
+/** The substation's passed lamps are electric blue, not green. */
+export const SKY_TESTS_STATION_PASS_COLOR = '#5aa8ff';
+export const SKY_TESTS_ARC_COLOR = '#e4f2ff';

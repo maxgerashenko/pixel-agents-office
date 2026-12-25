@@ -12,6 +12,7 @@ import {
   SKY_TESTS_FAIL_COLOR,
   SKY_TESTS_PASS_COLOR,
   SKY_TESTS_RUN_COLOR,
+  SKY_TESTS_STATION_PASS_COLOR,
   SKY_TESTS_WIDTH_UNITS,
 } from '../../constants.js';
 import { mix, parseHex, toCss } from './skyCycle.js';
@@ -104,10 +105,11 @@ function lampState(
   i: number,
   n: number,
   blink: boolean,
+  passColor: string = SKY_TESTS_PASS_COLOR,
 ): { color: string; on: boolean } {
   const split = barSplit(kind, n);
   if (split) {
-    if (i < split.pass) return { color: SKY_TESTS_PASS_COLOR, on: true };
+    if (i < split.pass) return { color: passColor, on: true };
     if (i < split.pass + split.fail) return { color: SKY_TESTS_FAIL_COLOR, on: true };
   }
   const frontier = split ? split.pass : 0;
@@ -180,7 +182,7 @@ function substation(
     // eight fence posts, each topped with a progress lamp
     const px = x0 + Math.round((W * k) / 7);
     b.rect(px, ground - 9, 1, 7, b.c('fence'));
-    const lamp = lampState(b, kind, k, 8, blink);
+    const lamp = lampState(b, kind, k, 8, blink, SKY_TESTS_STATION_PASS_COLOR);
     b.rect(px - 1, ground - 11, 3, 2, lamp.on ? lamp.color : b.c('barEmpty'));
     if (lamp.on && night > 0.3) b.glow(px, ground - 10, 4, lamp.color, 0.25 * night);
   }
