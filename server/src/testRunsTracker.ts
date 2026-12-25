@@ -5,6 +5,9 @@ import * as path from 'path';
 
 import type { AgentStateStore } from './agentStateStore.js';
 import {
+  TEST_RUNS_COMMAND_MAX_CHARS,
+  TEST_RUNS_MAX_FAILED,
+  TEST_RUNS_MAX_PROCESSES,
   TEST_RUNS_POLL_ENV,
   TEST_RUNS_POLL_INTERVAL_MS,
   TEST_RUNS_POLL_TIMEOUT_MS,
@@ -12,9 +15,21 @@ import {
 } from './constants.js';
 
 /** One test type as the office draws it (the `TestRunKind` wire shape). */
+export interface TestRunProcess {
+  pid: number;
+  /** the command line, cut short */
+  command: string;
+  /** how long it has run, as ps prints it (`01:23`, `2-03:04:05`) */
+  elapsed: string;
+}
+
 export interface TestRunKind {
   /** test processes running on this machine right now */
   running: number;
+  /** the running ones, newest information first (at most `TEST_RUNS_MAX_PROCESSES`) */
+  processes?: TestRunProcess[];
+  /** names of the tests the latest reported run failed (from the progress file) */
+  failed?: string[];
   /** the latest run's result, when a script reported one */
   passed?: number;
   total?: number;
@@ -30,17 +45,33 @@ const E2E_PATTERN = /(playwright(\.js)?|@playwright\/test\/cli\.js)\s+test\b|scr
 /** pytest, directly or as `python -m pytest`. */
 const PYTHON_PATTERN = /(^|[\s/])pytest(\s|$)|-m\s+pytest\b/;
 
-/** Pure: how many e2e and python test commands a `ps` listing holds. */
-export function countTestProcesses(psOutput: string): { e2e: number; python: number } {
-  let e2e = 0;
-  let python = 0;
+/** Pure: the e2e and python test commands in a `ps -axo pid=,etime=,command=` listing. */
+export function findTestProcesses(psOutput: string): {
+  e2e: TestRunProcess[];
+  python: TestRunProcess[];
+} {
+  const found: { e2e: TestRunProcess[]; python: TestRunProcess[] } = { e2e: [], python: [] };
   for (const raw of psOutput.split('\n')) {
     const line = raw.trim();
-    if (!line || /\bps\s+-/.test(line) || /^(\S*\/)?e?grep\s/.test(line)) continue;
-    if (E2E_PATTERN.test(line)) e2e++;
-    else if (PYTHON_PATTERN.test(line)) python++;
+    if (!line) continue;
+    const m = /^(\d+)\s+([\d:.-]+)\s+(.*)$/.exec(line);
+    const command = m ? m[3] : line;
+    if (/\bps\s+-/.test(command) || /^(\S*\/)?e?grep\s/.test(command)) continue;
+    const proc: TestRunProcess = {
+      pid: m ? Number(m[1]) : 0,
+      command: command.slice(0, TEST_RUNS_COMMAND_MAX_CHARS),
+      elapsed: m ? m[2] : '',
+    };
+    if (E2E_PATTERN.test(command)) found.e2e.push(proc);
+    else if (PYTHON_PATTERN.test(command)) found.python.push(proc);
   }
-  return { e2e, python };
+  return found;
+}
+
+/** Pure: how many e2e and python test commands a `ps` listing holds. */
+export function countTestProcesses(psOutput: string): { e2e: number; python: number } {
+  const found = findTestProcesses(psOutput);
+  return { e2e: found.e2e.length, python: found.python.length };
 }
 
 function counts(value: unknown): { passed: number; total: number } | null {
@@ -62,11 +93,25 @@ export function parseProgress(
   }
 }
 
+/** Pure: the failed test names a progress file lists for a type (strings only, capped). */
+export function parseFailed(json: string, kind: 'e2e' | 'python'): string[] {
+  try {
+    const failed = ((JSON.parse(json) as Record<string, { failed?: unknown }>)[kind] ?? {}).failed;
+    if (!Array.isArray(failed)) return [];
+    return failed
+      .filter((x): x is string => typeof x === 'string')
+      .slice(0, TEST_RUNS_MAX_FAILED)
+      .map((x) => x.slice(0, TEST_RUNS_COMMAND_MAX_CHARS));
+  } catch {
+    return [];
+  }
+}
+
 function runPs(): Promise<string | null> {
   return new Promise((resolve) => {
     execFile(
       'ps',
-      ['-axo', 'command'],
+      ['-axo', 'pid=,etime=,command='],
       { timeout: TEST_RUNS_POLL_TIMEOUT_MS, maxBuffer: 8 * 1024 * 1024 },
       (err, stdout) => resolve(err ? null : stdout),
     );
@@ -156,12 +201,19 @@ export class TestRunsTracker {
     try {
       const ps = await this.listProcesses();
       if (ps === null) return; // keep the last numbers
-      const running = countTestProcesses(ps);
+      const running = findTestProcesses(ps);
       const file = this.readProgress();
-      const kind = (k: 'e2e' | 'python'): TestRunKind => ({
-        running: running[k],
-        ...(file ? (parseProgress(file, k) ?? {}) : {}),
-      });
+      const kind = (k: 'e2e' | 'python'): TestRunKind => {
+        const failed = file ? parseFailed(file, k) : [];
+        return {
+          running: running[k].length,
+          ...(running[k].length > 0
+            ? { processes: running[k].slice(0, TEST_RUNS_MAX_PROCESSES) }
+            : {}),
+          ...(failed.length > 0 ? { failed } : {}),
+          ...(file ? (parseProgress(file, k) ?? {}) : {}),
+        };
+      };
       const next: TestRunsSnapshot = { e2e: kind('e2e'), python: kind('python') };
       if (JSON.stringify(next) !== JSON.stringify(this.latest)) {
         this.latest = next;

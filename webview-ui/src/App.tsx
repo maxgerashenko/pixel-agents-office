@@ -28,6 +28,7 @@ import { RulesModal } from './components/RulesModal.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { SkyFastForwardButton } from './components/SkyFastForwardButton.js';
 import { TerminalDrawer } from './components/TerminalDrawer.js';
+import { TestRunsModal } from './components/TestRunsModal.js';
 import { Tooltip } from './components/Tooltip.js';
 import { Button } from './components/ui/Button.js';
 import { Modal } from './components/ui/Modal.js';
@@ -183,6 +184,7 @@ function App() {
   // Needs-you popup: null = closed, 'all' = every waiting agent, number = that agent.
   const [needsYouView, setNeedsYouView] = useState<'all' | number | null>(null);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
+  const [testRunsKind, setTestRunsKind] = useState<'e2e' | 'python' | null>(null);
   const [whiteboardView, setWhiteboardView] = useState<'board' | 'blocked'>('board');
   const [hooksTooltipDismissed, setHooksTooltipDismissed] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
@@ -750,6 +752,7 @@ function App() {
         }}
         onVillageTap={() => setIsAttackLogOpen(true)}
         onDataCenterTap={() => setIsRulesOpen(true)}
+        onTestsTap={setTestRunsKind}
       />
 
       {!isDebugMode ? (
@@ -1113,6 +1116,7 @@ function App() {
 
       <UsageDashboardModal isOpen={isLimitsOpen} onClose={() => setIsLimitsOpen(false)} />
       <RulesModal isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
+      <TestRunsModal kind={testRunsKind} onClose={() => setTestRunsKind(null)} />
       <NeedsYouModal
         isOpen={needsYouView !== null}
         onClose={() => setNeedsYouView(null)}

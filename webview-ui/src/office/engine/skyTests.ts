@@ -13,12 +13,21 @@ import {
   SKY_TESTS_PASS_COLOR,
   SKY_TESTS_RUN_COLOR,
   SKY_TESTS_STATION_PASS_COLOR,
+  SKY_TESTS_TOWER_PASS_COLOR,
   SKY_TESTS_WIDTH_UNITS,
 } from '../../constants.js';
 import { mix, parseHex, toCss } from './skyCycle.js';
 
+export interface SkyTestProcess {
+  pid: number;
+  command: string;
+  elapsed: string;
+}
+
 export interface SkyTestKind {
   running: number;
+  processes?: SkyTestProcess[];
+  failed?: string[];
   passed?: number;
   total?: number;
 }
@@ -29,6 +38,15 @@ export interface SkyTestRuns {
 }
 
 let runs: SkyTestRuns | null = null;
+let hits: { kind: 'e2e' | 'python'; x0: number; x1: number; y0: number; y1: number }[] = [];
+
+/** Which building a device-pixel point is on (a tap there opens the test details), or null. */
+export function skyTestsAt(deviceX: number, deviceY: number): 'e2e' | 'python' | null {
+  for (const h of hits) {
+    if (deviceX >= h.x0 && deviceX <= h.x1 && deviceY >= h.y0 && deviceY <= h.y1) return h.kind;
+  }
+  return null;
+}
 
 /** Set what the tower and the substation show (null = hide them). */
 export function setSkyTestRuns(next: SkyTestRuns | null): void {
@@ -157,7 +175,7 @@ function tower(
     for (let k = 0; k < count; k++) {
       const lx = cx - w + Math.round((w * 2 * k) / (count - 1));
       b.rect(lx, ground - y + 1, 1, 2, b.c('insulator'));
-      const lamp = lampState(b, kind, lampIndex++, 8, blink);
+      const lamp = lampState(b, kind, lampIndex++, 8, blink, SKY_TESTS_TOWER_PASS_COLOR);
       b.rect(lx - 1, ground - y + 3, 3, 2, lamp.on ? lamp.color : b.c('barEmpty'));
       if (lamp.on && night > 0.3) b.glow(lx, ground - y + 4, 4, lamp.color, 0.25 * night);
     }
@@ -227,6 +245,7 @@ export function paintSkyTestRuns(
   sec: number,
   night: number,
 ): void {
+  hits = [];
   if (!runs) return;
   const u = SKY_LIMITS_SIZE_SHARE * gaugePx;
   if (officeX < (SKY_TESTS_WIDTH_UNITS + 4) * u) return;
@@ -266,6 +285,17 @@ export function paintSkyTestRuns(
     },
     c: (name) => tone(SKY_TESTS[name], night),
   };
+  const bottom = 33 + 14; // the plates end 14 units below the shared ground line
+  hits = [
+    { kind: 'python', x0: x0, x1: x0 + 42 * u, y0: top, y1: top + bottom * u },
+    {
+      kind: 'e2e',
+      x0: x0 + 42 * u,
+      x1: x0 + SKY_TESTS_WIDTH_UNITS * u,
+      y0: top,
+      y1: top + bottom * u,
+    },
+  ];
   const ground = 33; // the shared ground line, in design units below `top`
   tower(b, 56, ground, runs.e2e, sec, night);
   substation(b, 1, ground, runs.python, sec, night);

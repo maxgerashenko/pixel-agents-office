@@ -334,3 +334,6 @@ export const TEST_RUNS_POLL_TIMEOUT_MS = 5_000;
 export const TEST_RUNS_POLL_ENV = 'PIXEL_AGENTS_TEST_RUNS_POLL';
 /** Optional file any script may write: `{ "e2e": {"passed":n,"total":n}, "python": {...} }`. */
 export const TEST_RUNS_PROGRESS_FILE = 'test-runs.json';
+export const TEST_RUNS_MAX_PROCESSES = 6;
+export const TEST_RUNS_MAX_FAILED = 12;
+export const TEST_RUNS_COMMAND_MAX_CHARS = 120;

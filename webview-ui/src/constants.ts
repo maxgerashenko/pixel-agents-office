@@ -1793,4 +1793,6 @@ export const SKY_TESTS_FAIL_COLOR = '#ff4b4b';
 export const SKY_TESTS_RUN_COLOR = '#ffc83d';
 /** The substation's passed lamps are electric blue, not green. */
 export const SKY_TESTS_STATION_PASS_COLOR = '#5aa8ff';
+/** The tower's passed lamps are violet, not green. */
+export const SKY_TESTS_TOWER_PASS_COLOR = '#c58bff';
 export const SKY_TESTS_ARC_COLOR = '#e4f2ff';

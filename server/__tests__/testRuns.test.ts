@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AgentStateStore } from '../src/agentStateStore.js';
-import { countTestProcesses, parseProgress, TestRunsTracker } from '../src/testRunsTracker.js';
+import {
+  countTestProcesses,
+  findTestProcesses,
+  parseFailed,
+  parseProgress,
+  TestRunsTracker,
+} from '../src/testRunsTracker.js';
 
 describe('countTestProcesses', () => {
   it('counts playwright and pytest commands, not their helpers', () => {
@@ -15,6 +21,25 @@ describe('countTestProcesses', () => {
       'ps -axo command',
     ].join('\n');
     expect(countTestProcesses(ps)).toEqual({ e2e: 2, python: 2 });
+  });
+});
+
+describe('findTestProcesses', () => {
+  it('reads pid, elapsed time and command from a ps listing', () => {
+    const found = findTestProcesses(
+      '  412 01:23 /opt/venv/bin/pytest -q tests/\n  9 2-03:04:05 node cli.js',
+    );
+    expect(found.python).toEqual([
+      { pid: 412, command: '/opt/venv/bin/pytest -q tests/', elapsed: '01:23' },
+    ]);
+    expect(found.e2e).toEqual([]);
+  });
+});
+
+describe('parseFailed', () => {
+  it('lists failed test names and ignores junk', () => {
+    expect(parseFailed('{"e2e":{"failed":["a","b",3]}}', 'e2e')).toEqual(['a', 'b']);
+    expect(parseFailed('nope', 'e2e')).toEqual([]);
   });
 });
 
@@ -41,7 +66,11 @@ describe('TestRunsTracker', () => {
     ps = '';
     await tracker.poll();
     expect(sent).toEqual([
-      { type: 'testRunsUpdate', e2e: { running: 0 }, python: { running: 1 } },
+      {
+        type: 'testRunsUpdate',
+        e2e: { running: 0 },
+        python: { running: 1, processes: [{ pid: 0, command: 'pytest -q', elapsed: '' }] },
+      },
       { type: 'testRunsUpdate', e2e: { running: 0 }, python: { running: 0 } },
     ]);
   });

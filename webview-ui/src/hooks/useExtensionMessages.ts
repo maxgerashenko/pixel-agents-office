@@ -866,6 +866,8 @@ export function useExtensionMessages(
           const k = (v ?? {}) as Partial<SkyTestKind>;
           return {
             running: typeof k.running === 'number' ? k.running : 0,
+            ...(Array.isArray(k.processes) ? { processes: k.processes } : {}),
+            ...(Array.isArray(k.failed) ? { failed: k.failed } : {}),
             ...(typeof k.passed === 'number' && typeof k.total === 'number'
               ? { passed: k.passed, total: k.total }
               : {}),

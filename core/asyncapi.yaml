@@ -644,10 +644,33 @@ components:
         running:
           type: number
           description: Test processes of this type running right now.
+        processes:
+          type: array
+          description: The running ones (capped), for the detail popup.
+          items:
+            $ref: '#/components/schemas/TestRunProcess'
+        failed:
+          type: array
+          description: Names of the tests the latest reported run failed.
+          items:
+            type: string
         passed:
           type: number
         total:
           type: number
+
+    TestRunProcess:
+      type: object
+      additionalProperties: false
+      required: [pid, command, elapsed]
+      properties:
+        pid:
+          type: number
+        command:
+          type: string
+        elapsed:
+          type: string
+          description: How long it has run, as ps prints it.
 
     AutoReviewUpdate:
       description: |
