@@ -1,9 +1,9 @@
 /**
  * Test runs in the forest below the data center: a power tower for the e2e (Playwright) tests
  * and a substation for the python (pytest) tests. Each carries a small plate with the number of
- * runs going right now (digits); a small electric arc (across the
- * substation's three pins, at the tower's top) flickers while a run goes and turns red when the
- * latest result has failures.
+ * runs going right now (digits); a small electric arc across the
+ * substation's three pins flickers while a run goes and turns red when the latest result has
+ * failures; the tower has small blue dots on its arm ends and a red top beacon.
  * Draws nothing until `setSkyTestRuns` is given values; DOM-free state, canvas painting only.
  */
 import {
@@ -185,11 +185,20 @@ function tower(
     b.rect(cx - w, ground - y, w * 2 + 1, 1, steel);
     b.rect(cx - w, ground - y + 1, 1, 2, b.c('insulator'));
     b.rect(cx + w, ground - y + 1, 1, 2, b.c('insulator'));
+    // a small blue dot at each end, bright while tests run
+    for (const ex of [cx - w, cx + w]) {
+      b.rect(
+        ex - 1,
+        ground - y + 3,
+        2,
+        2,
+        kind.running > 0 ? SKY_TESTS_ARC_PASS_COLOR : b.c('barEmpty'),
+      );
+      if (kind.running > 0 && night > 0.3)
+        b.glow(ex, ground - y + 4, 3, SKY_TESTS_ARC_PASS_COLOR, 0.3 * night);
+    }
   }
-  // a spark gap at the top: two small horns with a little arc between them
-  b.rect(cx - 4, ground - H - 4, 1, 4, b.c('insulator'));
-  b.rect(cx + 4, ground - H - 4, 1, 4, b.c('insulator'));
-  arc(b, cx - 4, ground - H - 4, cx + 4, ground - H - 4, kind, sec, night);
+  b.rect(cx, ground - H - 6, 1, 6, steel);
   // the only red dot: a beacon on top that blinks while tests run
   const on = kind.running > 0 && Math.floor(sec * SKY_TESTS_BEACON_RATE) % 2 === 0;
   b.rect(cx - 1, ground - H - 8, 2, 2, on ? SKY_TESTS_FAIL_COLOR : b.c('barEmpty'));
