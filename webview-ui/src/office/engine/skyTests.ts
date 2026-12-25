@@ -10,10 +10,10 @@ import {
   SKY_LIMITS_SIZE_SHARE,
   SKY_TESTS,
   SKY_TESTS_ARC_COLOR,
+  SKY_TESTS_ARC_PASS_COLOR,
+  SKY_TESTS_BEACON_RATE,
   SKY_TESTS_FAIL_COLOR,
   SKY_TESTS_RUN_COLOR,
-  SKY_TESTS_STATION_PASS_COLOR,
-  SKY_TESTS_TOWER_PASS_COLOR,
   SKY_TESTS_WIDTH_UNITS,
 } from '../../constants.js';
 import { mix, parseHex, toCss } from './skyCycle.js';
@@ -126,10 +126,9 @@ function arc(
   kind: SkyTestKind,
   sec: number,
   night: number,
-  passColor: string,
 ): void {
   const split = barSplit(kind, 8);
-  const color = split && split.fail > 0 ? SKY_TESTS_FAIL_COLOR : passColor;
+  const color = split && split.fail > 0 ? SKY_TESTS_FAIL_COLOR : SKY_TESTS_ARC_PASS_COLOR;
   const running = kind.running > 0;
   const flicker = Math.floor(sec * (running ? 14 : 4));
   // idle: only a brief flicker now and then
@@ -161,7 +160,7 @@ function tower(
 ): void {
   const steel = b.c('steel');
   const dark = b.c('steelDark');
-  const H = 30;
+  const H = 28;
   const half = (y: number): number => 7 - (5 * y) / H; // 7 at the foot, 2 at the top
   b.line(cx - 7, ground, cx - 2, ground - H, steel);
   b.line(cx + 7, ground, cx + 2, ground - H, steel);
@@ -190,17 +189,11 @@ function tower(
   // a spark gap at the top: two small horns with a little arc between them
   b.rect(cx - 4, ground - H - 4, 1, 4, b.c('insulator'));
   b.rect(cx + 4, ground - H - 4, 1, 4, b.c('insulator'));
-  arc(
-    b,
-    cx - 4,
-    ground - H - 4,
-    cx + 4,
-    ground - H - 4,
-    kind,
-    sec,
-    night,
-    SKY_TESTS_TOWER_PASS_COLOR,
-  );
+  arc(b, cx - 4, ground - H - 4, cx + 4, ground - H - 4, kind, sec, night);
+  // the only red dot: a beacon on top that blinks while tests run
+  const on = kind.running > 0 && Math.floor(sec * SKY_TESTS_BEACON_RATE) % 2 === 0;
+  b.rect(cx - 1, ground - H - 8, 2, 2, on ? SKY_TESTS_FAIL_COLOR : b.c('barEmpty'));
+  if (on && night > 0.3) b.glow(cx, ground - H - 7, 3, SKY_TESTS_FAIL_COLOR, 0.3 * night);
 }
 
 /** The substation: a fenced yard and a transformer with three pins that arc while tests run. */
@@ -229,7 +222,7 @@ function substation(
     b.rect(bx - 1, ty - 16, 3, 1, b.c('steelDark'));
   }
   // one small arc across the tips of the three pins
-  arc(b, tx + 3, ty - 17, tx + 13, ty - 17, kind, sec, night, SKY_TESTS_STATION_PASS_COLOR);
+  arc(b, tx + 3, ty - 17, tx + 13, ty - 17, kind, sec, night);
 }
 
 /**
@@ -286,7 +279,7 @@ export function paintSkyTestRuns(
     },
     c: (name) => tone(SKY_TESTS[name], night),
   };
-  const bottom = 33 + 14; // the plates end 14 units below the shared ground line
+  const bottom = 35 + 14; // the plates end 14 units below the shared ground line
   hits = [
     { kind: 'python', x0: x0, x1: x0 + 42 * u, y0: top, y1: top + bottom * u },
     {
@@ -297,7 +290,7 @@ export function paintSkyTestRuns(
       y1: top + bottom * u,
     },
   ];
-  const ground = 33; // the shared ground line, in design units below `top`
+  const ground = 35; // the shared ground line, in design units below `top`
   tower(b, 56, ground, runs.e2e, sec, night);
   substation(b, 1, ground, runs.python, sec, night);
   plate(b, 50, ground + 3, runs.e2e);
