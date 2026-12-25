@@ -35,6 +35,7 @@ import type { RulesTracker } from './rulesTracker.js';
 import type { TaskTracker } from './taskTracker.js';
 import type { PtySessionManager } from './terminal/ptySessionManager.js';
 import { launchStandaloneAgent } from './terminal/standaloneAgentLauncher.js';
+import type { TestRunsTracker } from './testRunsTracker.js';
 import type { UsageTracker } from './usageTracker.js';
 
 type WsSend = (message: Record<string, unknown>) => void;
@@ -72,6 +73,7 @@ export interface ClientMessageContext {
   /** Current issue board, replayed on webviewReady (display data). */
   issueBoard?: IssueBoardTracker;
   githubLimits?: GithubLimitsTracker;
+  testRuns?: TestRunsTracker;
   rules?: RulesTracker;
   /** The auto-review blimp: replayed on webviewReady, set by `setAutoReview`. */
   autoReview?: AutoReviewTracker;
@@ -537,6 +539,7 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
   if (ctx.cloudSessions) send(ctx.cloudSessions.currentMessage());
   if (ctx.issueBoard) send(ctx.issueBoard.currentMessage());
   if (ctx.githubLimits) send(ctx.githubLimits.currentMessage());
+  if (ctx.testRuns) send(ctx.testRuns.currentMessage());
   if (ctx.rules) send(ctx.rules.currentMessage());
   if (ctx.autoReview) send(ctx.autoReview.currentMessage());
   if (ctx.honeypot) send(ctx.honeypot.currentMessage());

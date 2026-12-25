@@ -327,3 +327,10 @@ export const DECISION_MODEL_MAX_STEPS = 5;
 export const DECISION_SKILL_PATH_ENV = 'PIXEL_AGENTS_DECISION_SKILL';
 export const DECISION_SKILL_RELATIVE_PATH = '.claude/skills/decision-diagram/SKILL.md';
 export const DECISION_SKILL_MAX_CHARS = 8000;
+
+// ── Test runs (the e2e tower and the python substation in the forest) ──
+export const TEST_RUNS_POLL_INTERVAL_MS = 3_000;
+export const TEST_RUNS_POLL_TIMEOUT_MS = 5_000;
+export const TEST_RUNS_POLL_ENV = 'PIXEL_AGENTS_TEST_RUNS_POLL';
+/** Optional file any script may write: `{ "e2e": {"passed":n,"total":n}, "python": {...} }`. */
+export const TEST_RUNS_PROGRESS_FILE = 'test-runs.json';

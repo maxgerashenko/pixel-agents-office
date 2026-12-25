@@ -1767,3 +1767,28 @@ export const SKY_LIMITS_MAST_BRACE: readonly [string, string] = ['#6b7480', '#46
 export const SKY_LIMITS_LAMP_OFF: readonly [string, string] = ['#59627a', '#2f3750'];
 export const SKY_LIMITS_PAD_TOP: readonly [string, string] = ['#5b5f68', '#2c3040'];
 export const SKY_LIMITS_PAD_SIDE: readonly [string, string] = ['#3e424b', '#1d2030'];
+
+// ── Test runs: a power tower (e2e tests) and a substation (python tests) below the data center ──
+/** Gap below the data center's foot, in design units. */
+export const SKY_TESTS_GAP_UNITS = 2;
+export const SKY_TESTS_WIDTH_UNITS = 70;
+/** Day then night colour of each part of the tower, the substation and their readouts. */
+export const SKY_TESTS: Record<string, readonly [string, string]> = {
+  steel: ['#6f7a88', '#4a5470'],
+  steelDark: ['#434b57', '#2a3046'],
+  insulator: ['#c9b48a', '#7a6c58'],
+  fence: ['#6b7480', '#3a4258'],
+  gravel: ['#7b7e86', '#363a4c'],
+  tank: ['#9ba3ad', '#566079'],
+  tankShade: ['#6c7580', '#3a435c'],
+  fin: ['#838c97', '#454f68'],
+  plate: ['#20242e', '#0e111c'],
+  plateEdge: ['#8a8e96', '#4a5068'],
+  barEmpty: ['#3a3f4a', '#242a3c'],
+  digit: ['#e6f2ff', '#bfe0ff'],
+  wire: ['#2c313b', '#7a86a4'],
+};
+export const SKY_TESTS_PASS_COLOR = '#5fe07a';
+export const SKY_TESTS_FAIL_COLOR = '#ff4b4b';
+export const SKY_TESTS_RUN_COLOR = '#ffc83d';
+export const SKY_TESTS_ARC_COLOR = '#9ff0ff';
