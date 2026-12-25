@@ -1,8 +1,9 @@
 /**
  * Test runs in the forest below the data center: a power tower for the e2e (Playwright) tests
  * and a substation for the python (pytest) tests. Each carries a small plate with the number of
- * runs going right now (digits); the progress is electricity on a wire (passed share blue or violet,
- * failed share red, the rest bare); while a run goes a spark runs along it and the bushings arc.
+ * runs going right now (digits); a small electric arc (across the
+ * substation's three pins, at the tower's top) flickers while a run goes and turns red when the
+ * latest result has failures.
  * Draws nothing until `setSkyTestRuns` is given values; DOM-free state, canvas painting only.
  */
 import {
@@ -114,64 +115,39 @@ function plate(b: Brush, x: number, y: number, kind: SkyTestKind): void {
   }
 }
 
-/** Pure: the points of a hanging wire from (xa, ya) to (xb, yb) sagging `sag` units. */
-export function wirePoints(
+/** A small jagged arc between two points: re-rolled several times a second, brighter while a
+ *  run goes, red when the latest result has failures. */
+function arc(
+  b: Brush,
   xa: number,
   ya: number,
   xb: number,
   yb: number,
-  sag: number,
-): [number, number][] {
-  const n = Math.max(2, Math.ceil(Math.hypot(xb - xa, yb - ya)));
-  const pts: [number, number][] = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    pts.push([
-      Math.round(xa + (xb - xa) * t),
-      Math.round(ya + (yb - ya) * t + sag * 4 * t * (1 - t)),
-    ]);
-  }
-  return pts;
-}
-
-/**
- * The progress, as electricity on the wire: the passed share of the wire carries a crackling
- * current in `passColor`, the failed share a red one, and the rest is bare wire. While a run
- * goes a bright spark runs along the wire.
- */
-function current(
-  b: Brush,
-  pts: [number, number][],
   kind: SkyTestKind,
-  passColor: string,
   sec: number,
   night: number,
+  passColor: string,
 ): void {
-  const n = pts.length;
-  const split = barSplit(kind, n);
-  const flicker = Math.floor(sec * 14);
-  for (let i = 0; i < n; i++) {
-    const [x, y] = pts[i];
-    const pass = split !== null && i < split.pass;
-    const fail = split !== null && !pass && i < split.pass + split.fail;
-    if (!pass && !fail) {
-      b.rect(x, y, 1, 1, b.c('steelDark'));
-      continue;
-    }
-    const color = pass ? passColor : SKY_TESTS_FAIL_COLOR;
-    const jitter = ((i * 7 + flicker * 13) % 3) - 1;
-    b.rect(x, y + jitter, 1, 1, color);
-    if ((i + flicker) % 5 === 0) b.rect(x, y + jitter - 1, 1, 1, SKY_TESTS_ARC_COLOR);
-    if (night > 0.3 && i % 6 === 0) b.glow(x, y, 3, color, 0.22 * night);
+  const split = barSplit(kind, 8);
+  const color = split && split.fail > 0 ? SKY_TESTS_FAIL_COLOR : passColor;
+  const running = kind.running > 0;
+  const flicker = Math.floor(sec * (running ? 14 : 4));
+  // idle: only a brief flicker now and then
+  if (!running && flicker % 4 !== 0) return;
+  const n = Math.max(3, Math.round(Math.hypot(xb - xa, yb - ya)));
+  let px = xa;
+  let py = ya;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const jitter = i === n ? 0 : ((i * 5 + flicker * 11) % 3) - 1;
+    const x = Math.round(xa + (xb - xa) * t);
+    const y = Math.round(ya + (yb - ya) * t) + jitter;
+    b.line(px, py, x, y, running ? SKY_TESTS_ARC_COLOR : color);
+    b.rect(x, y, 1, 1, color);
+    px = x;
+    py = y;
   }
-  if (kind.running > 0) {
-    const at = Math.floor(sec * 18) % n;
-    for (let k = 0; k < 3; k++) {
-      const [x, y] = pts[Math.max(0, at - k)];
-      b.rect(x, y - 1, 1, 3, SKY_TESTS_ARC_COLOR);
-    }
-    if (night > 0.3) b.glow(pts[at][0], pts[at][1], 4, SKY_TESTS_ARC_COLOR, 0.3 * night);
-  }
+  if (night > 0.3) b.glow((xa + xb) / 2, (ya + yb) / 2, running ? 4 : 3, color, 0.25 * night);
 }
 
 /** The power tower: a lattice pylon with two wire spans on its cross-arms. */
@@ -202,24 +178,32 @@ function tower(
       );
     }
   }
-  // two cross-arms, an insulator at each end, a wire hanging between the ends of each
-  const arms: [number, number][] = [
+  // two cross-arms with an insulator at each end
+  for (const [y, w] of [
     [H - 6, 13],
     [H - 14, 9],
-  ];
-  const wire: [number, number][] = [];
-  for (const [y, w] of arms) {
+  ]) {
     b.rect(cx - w, ground - y, w * 2 + 1, 1, steel);
     b.rect(cx - w, ground - y + 1, 1, 2, b.c('insulator'));
     b.rect(cx + w, ground - y + 1, 1, 2, b.c('insulator'));
-    wire.push(...wirePoints(cx - w, ground - y + 3, cx + w, ground - y + 3, 7));
   }
-  current(b, wire, kind, SKY_TESTS_TOWER_PASS_COLOR, sec, night);
-  b.rect(cx - 1, ground - H - 2, 2, 2, b.c('barEmpty'));
+  // a spark gap at the top: two small horns with a little arc between them
+  b.rect(cx - 4, ground - H - 4, 1, 4, b.c('insulator'));
+  b.rect(cx + 4, ground - H - 4, 1, 4, b.c('insulator'));
+  arc(
+    b,
+    cx - 4,
+    ground - H - 4,
+    cx + 4,
+    ground - H - 4,
+    kind,
+    sec,
+    night,
+    SKY_TESTS_TOWER_PASS_COLOR,
+  );
 }
 
-/** The substation: a fenced yard, a transformer whose bushings arc while tests run, and a wire
- *  across two poles above it that carries the progress as current. */
+/** The substation: a fenced yard and a transformer with three pins that arc while tests run. */
 function substation(
   b: Brush,
   x0: number,
@@ -239,31 +223,13 @@ function substation(
   b.rect(tx, ty - 9, 18, 9, b.c('tank'));
   b.rect(tx, ty - 3, 18, 3, b.c('tankShade'));
   b.rect(tx + 13, ty - 12, 6, 3, b.c('tankShade'));
-  const arc = Math.floor(sec * 6) % 2 === 0;
   for (let i = 0; i < 3; i++) {
     const bx = tx + 3 + i * 5;
     b.rect(bx, ty - 15, 1, 6, b.c('insulator'));
     b.rect(bx - 1, ty - 16, 3, 1, b.c('steelDark'));
-    if (i < kind.running && kind.running > 0) {
-      const next = tx + 3 + ((i + 1) % 3) * 5;
-      if (arc) b.line(bx, ty - 17, next, ty - 17 + (i % 2 ? 2 : -1), SKY_TESTS_ARC_COLOR);
-      b.rect(bx, ty - 17, 1, 1, SKY_TESTS_ARC_COLOR);
-      if (night > 0.3) b.glow(bx, ty - 16, 4, SKY_TESTS_ARC_COLOR, 0.22 * night);
-    }
   }
-  // two poles with a wire between them above the bushings
-  for (const px of [x0 + 1, x0 + W - 1]) {
-    b.rect(px, ground - 26, 1, 24, b.c('steel'));
-    b.rect(px - 1, ground - 26, 3, 1, b.c('steel'));
-  }
-  current(
-    b,
-    wirePoints(x0 + 1, ground - 27, x0 + W - 1, ground - 27, 4),
-    kind,
-    SKY_TESTS_STATION_PASS_COLOR,
-    sec,
-    night,
-  );
+  // one small arc across the tips of the three pins
+  arc(b, tx + 3, ty - 17, tx + 13, ty - 17, kind, sec, night, SKY_TESTS_STATION_PASS_COLOR);
 }
 
 /**
