@@ -12,31 +12,13 @@ const TITLES: Record<TestKind, string> = {
 };
 const RUNNERS: Record<TestKind, string> = { e2e: 'Playwright', python: 'pytest' };
 
-/** What a tap on the tower or the substation opens: the runs going on the machine the office
- *  server runs on (the Mac), the latest reported result and the failed tests. */
-export function TestRunsModal({ kind, onClose }: { kind: TestKind | null; onClose: () => void }) {
-  const [runs, setRuns] = useState(getSkyTestRuns);
-  useEffect(() => {
-    if (!kind) return;
-    const read = () => setRuns(getSkyTestRuns());
-    read();
-    const timer = window.setInterval(read, WHITEBOARD_REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [kind]);
-
-  if (!kind) return null;
-  const data: SkyTestKind | undefined = runs?.[kind];
+function TestSection({ kind, data }: { kind: TestKind; data: SkyTestKind | undefined }) {
   const hasResult = typeof data?.passed === 'number' && typeof data?.total === 'number';
   const failedCount = hasResult ? (data?.total ?? 0) - (data?.passed ?? 0) : 0;
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={TITLES[kind]}
-      zIndex={WHITEBOARD_MODAL_Z_INDEX}
-      className="min-w-[min(520px,100%)]!"
-    >
-      <div className="flex flex-col gap-[12px] px-4 pb-4" data-testid="test-runs-modal">
+    <>
+      <span className="text-sm">{TITLES[kind]}</span>
+      <div className="flex flex-col gap-[12px]" data-testid={`test-runs-${kind}`}>
         <div className="flex gap-[24px]">
           <div className="flex flex-col">
             <span className="text-text-muted text-xs">Running now</span>
@@ -85,6 +67,37 @@ export function TestRunsModal({ kind, onClose }: { kind: TestKind | null; onClos
             ))}
           </div>
         )}
+      </div>
+    </>
+  );
+}
+
+/** What a tap on the tower or the substation opens: both test types together, the runs going on
+ *  the machine the office server runs on (the Mac), the latest reported result and the failed
+ *  tests. */
+export function TestRunsModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const [runs, setRuns] = useState(getSkyTestRuns);
+  useEffect(() => {
+    if (!isOpen) return;
+    const read = () => setRuns(getSkyTestRuns());
+    read();
+    const timer = window.setInterval(read, WHITEBOARD_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title="Tests"
+      zIndex={WHITEBOARD_MODAL_Z_INDEX}
+      className="min-w-[min(520px,100%)]!"
+    >
+      <div className="flex flex-col gap-[16px] px-4 pb-4" data-testid="test-runs-modal">
+        <TestSection kind="e2e" data={runs?.e2e} />
+        <div className="h-[2px] bg-border" />
+        <TestSection kind="python" data={runs?.python} />
       </div>
     </Modal>
   );
