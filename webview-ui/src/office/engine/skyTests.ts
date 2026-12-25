@@ -1,8 +1,8 @@
 /**
  * Test runs in the forest below the data center: a power tower for the e2e (Playwright) tests
  * and a substation for the python (pytest) tests. Each carries a small plate with the number of
- * runs going right now (seven-segment digits) and a bar with the latest result (green passed,
- * red failed); while a run goes the tower's arm lamps blink and the substation's bushings arc.
+ * runs going right now (digits); the progress is the buildings themselves: eight lamps (green passed,
+ * red failed); while a run goes the next lamp blinks and the substation's bushings arc.
  * Draws nothing until `setSkyTestRuns` is given values; DOM-free state, canvas painting only.
  */
 import {
@@ -44,8 +44,9 @@ export function barSplit(kind: SkyTestKind, cols: number): { pass: number; fail:
     return null;
   }
   const share = Math.min(1, Math.max(0, kind.passed / kind.total));
-  const pass = Math.round(share * cols);
-  return { pass, fail: share < 1 ? Math.max(1, cols - pass) : 0 };
+  // never round a run with failures up to a full green row
+  const pass = share < 1 ? Math.min(cols - 1, Math.round(share * cols)) : cols;
+  return { pass, fail: cols - pass };
 }
 
 const DIGITS: Record<string, string> = {
@@ -72,12 +73,12 @@ interface Brush {
   c: (name: string) => string;
 }
 
-/** A plate with the running count on the left and the result bar on the right. */
+/** A small plate with the number of runs going right now. */
 function plate(b: Brush, x: number, y: number, kind: SkyTestKind): void {
-  b.rect(x - 1, y - 1, 30, 11, b.c('plateEdge'));
-  b.rect(x, y, 28, 9, b.c('plate'));
+  b.rect(x - 1, y - 1, 12, 11, b.c('plateEdge'));
+  b.rect(x, y, 10, 9, b.c('plate'));
   const text = String(Math.min(99, Math.max(0, Math.round(kind.running))));
-  let dx = x + 2;
+  let dx = x + (text.length === 1 ? 3 : 1);
   for (const ch of text) {
     const bits = DIGITS[ch] ?? DIGITS['0'];
     for (let i = 0; i < 15; i++) {
@@ -93,14 +94,25 @@ function plate(b: Brush, x: number, y: number, kind: SkyTestKind): void {
     }
     dx += 4;
   }
-  const cols = 16;
-  const bx = x + 11;
-  b.rect(bx, y + 3, cols, 3, b.c('barEmpty'));
-  const split = barSplit(kind, cols);
+}
+
+/** The progress lamps: passed ones green, the failed rest red, the rest off; while a run goes
+ *  the frontier lamp blinks amber. Returns the colour of lamp `i` of `n`, or null for unlit. */
+function lampState(
+  b: Brush,
+  kind: SkyTestKind,
+  i: number,
+  n: number,
+  blink: boolean,
+): { color: string; on: boolean } {
+  const split = barSplit(kind, n);
   if (split) {
-    b.rect(bx, y + 3, split.pass, 3, SKY_TESTS_PASS_COLOR);
-    if (split.fail > 0) b.rect(bx + split.pass, y + 3, split.fail, 3, SKY_TESTS_FAIL_COLOR);
+    if (i < split.pass) return { color: SKY_TESTS_PASS_COLOR, on: true };
+    if (i < split.pass + split.fail) return { color: SKY_TESTS_FAIL_COLOR, on: true };
   }
+  const frontier = split ? split.pass : 0;
+  if (kind.running > 0 && i === frontier) return { color: SKY_TESTS_RUN_COLOR, on: blink };
+  return { color: b.c('barEmpty'), on: false };
 }
 
 /** The power tower: a lattice pylon, two cross-arms hung with lamps, a beacon on top. */
@@ -131,24 +143,23 @@ function tower(
       );
     }
   }
-  // two cross-arms; each end hangs one insulator and a lamp, lit by the runs going
-  const arms: [number, number][] = [
-    [H - 6, 13],
-    [H - 14, 9],
-  ];
-  const ends: [number, number][] = [];
-  for (const [y, w] of arms) {
-    b.rect(cx - w, ground - y, w * 2 + 1, 1, steel);
-    ends.push([cx - w, ground - y + 1], [cx + w, ground - y + 1]);
-  }
+  // two cross-arms hung with eight lamps: the progress, filling as tests pass
   const blink = Math.floor(sec * 3) % 2 === 0;
-  ends.forEach(([ex, ey], i) => {
-    b.rect(ex, ey, 1, 3, b.c('insulator'));
-    const on = i < kind.running;
-    const color = on && blink ? SKY_TESTS_RUN_COLOR : b.c('barEmpty');
-    b.rect(ex - 1, ey + 3, 3, 2, color);
-    if (on && blink && night > 0.3) b.glow(ex, ey + 4, 4, SKY_TESTS_RUN_COLOR, 0.25 * night);
-  });
+  const arms: [number, number, number][] = [
+    [H - 6, 13, 5],
+    [H - 14, 9, 3],
+  ];
+  let lampIndex = 0;
+  for (const [y, w, count] of arms) {
+    b.rect(cx - w, ground - y, w * 2 + 1, 1, steel);
+    for (let k = 0; k < count; k++) {
+      const lx = cx - w + Math.round((w * 2 * k) / (count - 1));
+      b.rect(lx, ground - y + 1, 1, 2, b.c('insulator'));
+      const lamp = lampState(b, kind, lampIndex++, 8, blink);
+      b.rect(lx - 1, ground - y + 3, 3, 2, lamp.on ? lamp.color : b.c('barEmpty'));
+      if (lamp.on && night > 0.3) b.glow(lx, ground - y + 4, 4, lamp.color, 0.25 * night);
+    }
+  }
   const lit = kind.running > 0 && blink;
   b.rect(cx - 1, ground - H - 2, 2, 2, lit ? SKY_TESTS_FAIL_COLOR : b.c('barEmpty'));
 }
@@ -164,7 +175,15 @@ function substation(
 ): void {
   const W = 40;
   b.rect(x0, ground - 3, W, 4, b.c('gravel'));
-  for (let x = 0; x <= W; x += 4) b.rect(x0 + x, ground - 9, 1, 7, b.c('fence'));
+  const blink = Math.floor(sec * 3) % 2 === 0;
+  for (let k = 0; k < 8; k++) {
+    // eight fence posts, each topped with a progress lamp
+    const px = x0 + Math.round((W * k) / 7);
+    b.rect(px, ground - 9, 1, 7, b.c('fence'));
+    const lamp = lampState(b, kind, k, 8, blink);
+    b.rect(px - 1, ground - 11, 3, 2, lamp.on ? lamp.color : b.c('barEmpty'));
+    if (lamp.on && night > 0.3) b.glow(px, ground - 10, 4, lamp.color, 0.25 * night);
+  }
   b.rect(x0, ground - 9, W + 1, 1, b.c('fence'));
   // transformer: radiator fins on the left, tank, three bushings on top
   const tx = x0 + 10;
@@ -246,8 +265,8 @@ export function paintSkyTestRuns(
     c: (name) => tone(SKY_TESTS[name], night),
   };
   const ground = 33; // the shared ground line, in design units below `top`
-  tower(b, 15, ground, runs.e2e, sec, night);
-  substation(b, 30, ground, runs.python, sec, night);
-  plate(b, 1, ground + 3, runs.e2e);
-  plate(b, 36, ground + 3, runs.python);
+  tower(b, 56, ground, runs.e2e, sec, night);
+  substation(b, 1, ground, runs.python, sec, night);
+  plate(b, 50, ground + 3, runs.e2e);
+  plate(b, 15, ground + 3, runs.python);
 }
