@@ -22,6 +22,7 @@ import { setGhostHeadlessAgents as setRendererGhostHeadlessAgents } from '../off
 import { setSkyLimits, setSkyLimitsDetail, type SkyLimitDetail } from '../office/engine/skyDish.js';
 import { skyTasksFromBoard } from '../office/engine/skyFromBoard.js';
 import { setSkyTasks } from '../office/engine/skyTasks.js';
+import { setSkyTestRuns, type SkyTestKind } from '../office/engine/skyTests.js';
 import { setFloorSprites } from '../office/floorTiles.js';
 import { buildDynamicCatalog } from '../office/layout/furnitureCatalog.js';
 import { migrateLayoutColors } from '../office/layout/layoutSerializer.js';
@@ -860,6 +861,19 @@ export function useExtensionMessages(
             ? null
             : { actions: actions ?? 0, api: api ?? 0, tracking: msg.tracking === true },
         );
+      } else if (msg.type === 'testRunsUpdate') {
+        const kind = (v: unknown): SkyTestKind => {
+          const k = (v ?? {}) as Partial<SkyTestKind>;
+          return {
+            running: typeof k.running === 'number' ? k.running : 0,
+            ...(Array.isArray(k.processes) ? { processes: k.processes } : {}),
+            ...(Array.isArray(k.failed) ? { failed: k.failed } : {}),
+            ...(typeof k.passed === 'number' && typeof k.total === 'number'
+              ? { passed: k.passed, total: k.total }
+              : {}),
+          };
+        };
+        setSkyTestRuns({ e2e: kind(msg.e2e), python: kind(msg.python) });
       } else if (msg.type === 'issueBoardUpdate') {
         if (Array.isArray(msg.issues)) {
           setIssueBoard(msg.issues as IssueBoardCardView[]);

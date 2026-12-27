@@ -30,6 +30,7 @@ import { isServerConfig, isServerTarget, sameStandaloneAccess } from './serverCo
 import { loadOrCreateStandaloneToken } from './serverToken.js';
 import { TaskTracker } from './taskTracker.js';
 import type { PtySessionManager } from './terminal/ptySessionManager.js';
+import { TestRunsTracker } from './testRunsTracker.js';
 import { UsageTracker } from './usageTracker.js';
 import { normalizeHostname } from './wsAuth.js';
 
@@ -67,6 +68,7 @@ export class PixelAgentsServer {
   private cloudSessionTracker: CloudSessionTracker | null = null;
   private issueBoardTracker: IssueBoardTracker | null = null;
   private githubLimitsTracker: GithubLimitsTracker | null = null;
+  private testRunsTracker: TestRunsTracker | null = null;
   private rulesTracker: RulesTracker | null = null;
   private autoReviewTracker: AutoReviewTracker | null = null;
   private honeypotTracker: HoneypotTracker | null = null;
@@ -158,6 +160,7 @@ export class PixelAgentsServer {
     this.cloudSessionTracker = store ? new CloudSessionTracker(store) : null;
     this.issueBoardTracker = store ? new IssueBoardTracker(store) : null;
     this.githubLimitsTracker = store ? new GithubLimitsTracker(store) : null;
+    this.testRunsTracker = store ? new TestRunsTracker(store) : null;
     this.rulesTracker = store ? new RulesTracker(store) : null;
     this.autoReviewTracker = store ? new AutoReviewTracker(store) : null;
     // Standalone only, and only when PIXEL_AGENTS_HONEYPOT_PORT names a port (default off).
@@ -192,6 +195,7 @@ export class PixelAgentsServer {
       cloudSessions: this.cloudSessionTracker ?? undefined,
       issueBoard: this.issueBoardTracker ?? undefined,
       githubLimits: this.githubLimitsTracker ?? undefined,
+      testRuns: this.testRunsTracker ?? undefined,
       rules: this.rulesTracker ?? undefined,
       autoReview: this.autoReviewTracker ?? undefined,
       honeypot: this.honeypotTracker ?? undefined,
@@ -252,6 +256,8 @@ export class PixelAgentsServer {
     this.issueBoardTracker = null;
     this.githubLimitsTracker?.dispose();
     this.githubLimitsTracker = null;
+    this.testRunsTracker?.dispose();
+    this.testRunsTracker = null;
     this.rulesTracker?.dispose();
     this.rulesTracker = null;
     this.autoReviewTracker?.dispose();

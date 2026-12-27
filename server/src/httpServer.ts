@@ -32,6 +32,7 @@ import type { RulesTracker } from './rulesTracker.js';
 import type { TaskTracker } from './taskTracker.js';
 import type { PtySessionManager } from './terminal/ptySessionManager.js';
 import { registerTerminalRoutes } from './terminal/terminalRoutes.js';
+import type { TestRunsTracker } from './testRunsTracker.js';
 import type { AgentState } from './types.js';
 import type { UsageTracker } from './usageTracker.js';
 import {
@@ -70,6 +71,8 @@ export interface HttpServerOptions {
   issueBoard?: IssueBoardTracker;
   /** The dish and lamp mast's GitHub limits; absent = the gauge is not drawn. */
   githubLimits?: GithubLimitsTracker;
+  /** The e2e tower and python substation's running counts; absent = not drawn. */
+  testRuns?: TestRunsTracker;
   rules?: RulesTracker;
   /** The auto-review blimp's switch; absent = the blimp is not drawn. */
   autoReview?: AutoReviewTracker;
@@ -303,6 +306,7 @@ function registerWebSocketRoute(
     const releaseCloudViewer = options.cloudSessions?.addViewer();
     const releaseIssueBoardViewer = options.issueBoard?.addViewer();
     const releaseGithubLimitsViewer = options.githubLimits?.addViewer();
+    const releaseTestRunsViewer = options.testRuns?.addViewer();
     const releaseRulesViewer = options.rules?.addViewer();
     const releaseAutoReviewViewer = options.autoReview?.addViewer();
 
@@ -355,6 +359,7 @@ function registerWebSocketRoute(
           cloudSessions: options.cloudSessions,
           issueBoard: options.issueBoard,
           githubLimits: options.githubLimits,
+          testRuns: options.testRuns,
           rules: options.rules,
           autoReview: options.autoReview,
           honeypot: options.honeypot,
@@ -372,6 +377,7 @@ function registerWebSocketRoute(
       releaseTasksViewer?.();
       releaseCloudViewer?.();
       releaseGithubLimitsViewer?.();
+      releaseTestRunsViewer?.();
       releaseRulesViewer?.();
       releaseAutoReviewViewer?.();
       releaseIssueBoardViewer?.();

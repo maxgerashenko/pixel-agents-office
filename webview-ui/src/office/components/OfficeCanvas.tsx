@@ -27,6 +27,7 @@ import { renderFrame } from '../engine/renderer.js';
 import { skyDataCenterAt, skyLimitsAt } from '../engine/skyDish.js';
 import { skyMoonAt, skyVillageAt, toggleNightLineStyle } from '../engine/skyDraw.js';
 import { getSkyTasks, skyAirfieldAt } from '../engine/skyTasks.js';
+import { skyTestsAt } from '../engine/skyTests.js';
 import { isWhiteboard, whiteboardPlates } from '../engine/whiteboard.js';
 import { EditTool, TILE_SIZE } from '../types.js';
 import { computeNormalModeCursor } from './officeCanvasCursor.js';
@@ -80,6 +81,8 @@ interface OfficeCanvasProps {
   onVillageTap?: () => void;
   /** A tap on the data center in the forest: App opens its rules view. */
   onDataCenterTap?: () => void;
+  /** A tap on the test tower (e2e) or substation (python) in the forest. */
+  onTestsTap?: (kind: 'e2e' | 'python') => void;
 }
 
 export function OfficeCanvas({
@@ -105,6 +108,7 @@ export function OfficeCanvas({
   onLimitsTap,
   onVillageTap,
   onDataCenterTap,
+  onTestsTap,
 }: OfficeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -463,6 +467,7 @@ export function OfficeCanvas({
             (onLimitsTap && skyLimitsAt(pos.deviceX, pos.deviceY)) ||
             (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) ||
             (onDataCenterTap && skyDataCenterAt(pos.deviceX, pos.deviceY)) ||
+            (onTestsTap && skyTestsAt(pos.deviceX, pos.deviceY) !== null) ||
             skyMoonAt(pos.deviceX, pos.deviceY))
             ? 'pointer'
             : cursor;
@@ -485,6 +490,7 @@ export function OfficeCanvas({
       onLimitsTap,
       onVillageTap,
       onDataCenterTap,
+      onTestsTap,
     ],
   );
 
@@ -724,6 +730,12 @@ export function OfficeCanvas({
         return;
       }
 
+      const testsKind = onTestsTap ? skyTestsAt(pos.deviceX, pos.deviceY) : null;
+      if (onTestsTap && testsKind) {
+        onTestsTap(testsKind);
+        return;
+      }
+
       if (onVillageTap && skyVillageAt(pos.deviceX, pos.deviceY)) {
         onVillageTap();
         return;
@@ -782,6 +794,7 @@ export function OfficeCanvas({
       onLimitsTap,
       onVillageTap,
       onDataCenterTap,
+      onTestsTap,
     ],
   );
 

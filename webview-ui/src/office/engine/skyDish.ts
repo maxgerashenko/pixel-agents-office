@@ -31,8 +31,10 @@ import {
   SKY_LIMITS_SIZE_SHARE,
   SKY_LIMITS_STEEL,
   SKY_LIMITS_UNLIT,
+  SKY_TESTS_GAP_UNITS,
 } from '../../constants.js';
 import { mix, parseHex, toCss } from './skyCycle.js';
+import { paintSkyTestRuns } from './skyTests.js';
 
 export interface SkyLimits {
   /** 0..1 share of the Actions Linux minutes used */
@@ -282,7 +284,7 @@ export function paintSkyLimits(
 ): void {
   gaugeHit = null;
   dataCenterHit = null;
-  if (!limits || !office) return;
+  if (!office) return;
   const spot = gaugeCenters(office.x, px * SKY_LIMITS_PIXEL_SCALE);
   if (!spot) return;
   const pen = (x: number): Pen => ({
@@ -294,29 +296,43 @@ export function paintSkyLimits(
   const gp = px * SKY_LIMITS_PIXEL_SCALE;
   const baseY = pen(0).oy;
   const halfW = (DISH_RADIUS * K + 4) * gp;
-  gaugeHit = {
-    x0: spot.dishX - halfW,
-    x1: spot.mastX + halfW,
-    y0: baseY - (DISH_RADIUS * 2 + 8) * K * gp,
-    y1: baseY + 4 * K * gp,
-  };
+  gaugeHit = !limits
+    ? null
+    : {
+        x0: spot.dishX - halfW,
+        x1: spot.mastX + halfW,
+        y0: baseY - (DISH_RADIUS * 2 + 8) * K * gp,
+        y1: baseY + 4 * K * gp,
+      };
   const dishPen = pen(spot.dishX);
   const mastPen = pen(spot.mastX);
   // a small concrete pad under each, so they stand on the forest floor
-  for (const q of [dishPen, mastPen]) {
+  for (const q of limits ? [dishPen, mastPen] : []) {
     for (let x = -8; x <= 7; x++) {
       dot(q, x, 1, tone(SKY_LIMITS_PAD_TOP, night));
       dot(q, x, 2, tone(SKY_LIMITS_PAD_SIDE, night));
     }
   }
-  drawDish(dishPen, limits.actions, limits.tracking, night);
-  drawMast(mastPen, limits.api, limits.tracking, night, sec);
   const gaugePx = px * SKY_LIMITS_PIXEL_SCALE;
-  paintDataCenter(
+  if (limits) {
+    drawDish(dishPen, limits.actions, limits.tracking, night);
+    drawMast(mastPen, limits.api, limits.tracking, night, sec);
+    paintDataCenter(
+      ctx,
+      gaugePx,
+      Math.round(office.x / 2 / px) * px,
+      dishPen.oy + SKY_LIMITS_DATA_CENTER_GAP_UNITS * K * gaugePx,
+      office.x,
+      sec,
+      night,
+    );
+  }
+  // the test runs stand below the data center, which ends at its 28th unit
+  paintSkyTestRuns(
     ctx,
     gaugePx,
     Math.round(office.x / 2 / px) * px,
-    dishPen.oy + SKY_LIMITS_DATA_CENTER_GAP_UNITS * K * gaugePx,
+    dishPen.oy + (SKY_LIMITS_DATA_CENTER_GAP_UNITS + 28 + SKY_TESTS_GAP_UNITS) * K * gaugePx,
     office.x,
     sec,
     night,
