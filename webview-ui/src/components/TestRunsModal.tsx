@@ -87,13 +87,7 @@ export function TestRunsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
   if (!isOpen) return null;
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title="Tests"
-      zIndex={WHITEBOARD_MODAL_Z_INDEX}
-      className="min-w-[min(860px,100%)]!"
-    >
+    <Modal isOpen onClose={onClose} title="Tests" zIndex={WHITEBOARD_MODAL_Z_INDEX} fullWidth>
       <div className="flex flex-wrap gap-[16px] px-4 pb-4" data-testid="test-runs-modal">
         <div className="flex flex-1 flex-col gap-[8px] min-w-[300px]">
           <TestSection kind="python" data={runs?.python} />
