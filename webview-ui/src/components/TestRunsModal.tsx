@@ -72,7 +72,7 @@ function TestSection({ kind, data }: { kind: TestKind; data: SkyTestKind | undef
   );
 }
 
-/** What a tap on the tower or the substation opens: both test types together, the runs going on
+/** What a tap on the tower or the substation opens: both test types together (python on the left like the substation, e2e on the right like the tower), the runs going on
  *  the machine the office server runs on (the Mac), the latest reported result and the failed
  *  tests. */
 export function TestRunsModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
@@ -96,11 +96,11 @@ export function TestRunsModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
     >
       <div className="flex flex-wrap gap-[16px] px-4 pb-4" data-testid="test-runs-modal">
         <div className="flex flex-1 flex-col gap-[8px] min-w-[300px]">
-          <TestSection kind="e2e" data={runs?.e2e} />
+          <TestSection kind="python" data={runs?.python} />
         </div>
         <div className="w-[2px] self-stretch bg-border" />
         <div className="flex flex-1 flex-col gap-[8px] min-w-[300px]">
-          <TestSection kind="python" data={runs?.python} />
+          <TestSection kind="e2e" data={runs?.e2e} />
         </div>
       </div>
     </Modal>

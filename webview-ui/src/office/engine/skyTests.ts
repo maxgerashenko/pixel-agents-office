@@ -11,9 +11,13 @@ import {
   SKY_TESTS,
   SKY_TESTS_ARC_COLOR,
   SKY_TESTS_ARC_PASS_COLOR,
+  SKY_TESTS_BEACON_DIM_COLOR,
   SKY_TESTS_BEACON_RATE,
   SKY_TESTS_FAIL_COLOR,
   SKY_TESTS_RUN_COLOR,
+  SKY_TESTS_WAVE_COUNT,
+  SKY_TESTS_WAVE_RATE,
+  SKY_TESTS_WAVE_REACH,
   SKY_TESTS_WIDTH_UNITS,
 } from '../../constants.js';
 import { mix, parseHex, toCss } from './skyCycle.js';
@@ -199,10 +203,33 @@ function tower(
     }
   }
   b.rect(cx, ground - H - 6, 1, 6, steel);
-  // the only red dot: a beacon on top that blinks while tests run
-  const on = kind.running > 0 && Math.floor(sec * SKY_TESTS_BEACON_RATE) % 2 === 0;
-  b.rect(cx - 1, ground - H - 8, 2, 2, on ? SKY_TESTS_FAIL_COLOR : b.c('barEmpty'));
-  if (on && night > 0.3) b.glow(cx, ground - H - 7, 3, SKY_TESTS_FAIL_COLOR, 0.3 * night);
+  // electric waves: while tests run, rings spread sideways from the top, each fading as it grows
+  if (kind.running > 0) {
+    for (let k = 0; k < SKY_TESTS_WAVE_COUNT; k++) {
+      const phase = (sec * SKY_TESTS_WAVE_RATE + k / SKY_TESTS_WAVE_COUNT) % 1;
+      const radius = 3 + phase * SKY_TESTS_WAVE_REACH;
+      const step = phase > 0.6 ? 2 : 1; // thinner as it fades
+      for (let deg = -50; deg <= 50; deg += 12 * step) {
+        const rad = (deg * Math.PI) / 180;
+        const dy = Math.round(Math.sin(rad) * radius * 0.6);
+        const dx = Math.round(Math.cos(rad) * radius);
+        b.rect(cx + dx, ground - H - 3 + dy, 1, 1, SKY_TESTS_ARC_PASS_COLOR);
+        b.rect(cx - dx, ground - H - 3 + dy, 1, 1, SKY_TESTS_ARC_PASS_COLOR);
+      }
+    }
+  }
+  // the red dot on top: drawn only while tests run; it blinks (dim red between blinks)
+  if (kind.running > 0) {
+    const bright = Math.floor(sec * SKY_TESTS_BEACON_RATE) % 2 === 0;
+    b.rect(
+      cx - 1,
+      ground - H - 8,
+      3,
+      3,
+      bright ? SKY_TESTS_FAIL_COLOR : SKY_TESTS_BEACON_DIM_COLOR,
+    );
+    if (bright) b.glow(cx, ground - H - 7, 3, SKY_TESTS_FAIL_COLOR, 0.15 + 0.2 * night);
+  }
 }
 
 /** The substation: a fenced yard and a transformer with three pins that arc while tests run. */

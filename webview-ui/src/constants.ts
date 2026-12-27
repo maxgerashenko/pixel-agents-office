@@ -1795,3 +1795,8 @@ export const SKY_TESTS_ARC_PASS_COLOR = '#5aa8ff';
 export const SKY_TESTS_ARC_COLOR = '#e4f2ff';
 /** Blinks a second of the tower's red top beacon while tests run. */
 export const SKY_TESTS_BEACON_RATE = 1.6;
+/** The tower's electric waves while tests run: rings per cycle, cycles a second, how far (design units) they spread. */
+export const SKY_TESTS_WAVE_COUNT = 3;
+export const SKY_TESTS_WAVE_RATE = 0.9;
+export const SKY_TESTS_WAVE_REACH = 12;
+export const SKY_TESTS_BEACON_DIM_COLOR = '#8a2a2a';
