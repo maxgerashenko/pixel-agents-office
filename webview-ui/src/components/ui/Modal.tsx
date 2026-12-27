@@ -10,6 +10,8 @@ interface ModalProps {
   /** z-index for backdrop (modal gets +1). Default 49 */
   zIndex?: number;
   className?: string;
+  /** Fill the screen's whole width (no margin left or right). */
+  fullWidth?: boolean;
 }
 
 export function Modal({
@@ -19,6 +21,7 @@ export function Modal({
   children,
   zIndex = 50,
   className = '',
+  fullWidth = false,
 }: ModalProps) {
   if (!isOpen) return null;
 
@@ -33,11 +36,11 @@ export function Modal({
           overflow scrolls. Clicks on the margin fall through to the
           backdrop. */}
       <div
-        className="fixed inset-0 flex items-center justify-center p-8 pointer-events-none"
+        className={`fixed inset-0 flex items-center justify-center pointer-events-none ${fullWidth ? 'py-8 px-0' : 'p-8'}`}
         style={{ zIndex: zIndex + 1 }}
       >
         <div
-          className={`pointer-events-auto bg-bg border-2 border-border rounded-none shadow-pixel p-4 min-w-[min(320px,100%)] max-w-full max-h-full overflow-y-auto overflow-x-hidden ${className}`}
+          className={`pointer-events-auto bg-bg border-2 border-border rounded-none shadow-pixel p-4 min-w-[min(320px,100%)] max-w-full max-h-full overflow-y-auto overflow-x-hidden ${fullWidth ? 'w-full' : ''} ${className}`}
         >
           {/* Sticky so the close button stays reachable while long content
               (changelog, settings) scrolls under it. */}
